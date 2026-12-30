@@ -1,0 +1,7 @@
+bhai ye compression wala number kaise nikala? simple hai, total bytes ko total tokens se divide kar do. agar answer 3.2 aaya to matlab ek token mein 3.2 bytes aa rahe hain. jitna bada number, utna achha, lekin dhyan rahe ki bahut bada vocab overfit karta hai.
+
+kal shaam ko maine naya code push kiya tha. commit message mein likha tha ki pair counting fix kiya aur tests add kiye. aaj subah CI green tha, sab pass. ab bas README update karna hai aur ek chhota sa demo chalana hai. uske baad main link kisi ko bhej sakta hoon.
+
+yaar ek baat bata, tiktoken ka comparison kaise karein? usko install karna padega, phir usi text pe encode karke token count nikal lo. agar install nahi hua to script skip kar degi aur bas apna number dikha degi. koi pressure nahi hai, optional rakho.
+
+result dekh ke achha laga. pehle wale tokenizer se hindi text pe 2.1 bytes per token aa rahe the, ab 2.6 aa rahe hain kyunki corpus mein hindi tha. english pe thoda farak pada, lekin itna nahi. ab report likhna hai, numbers table mein daalne hain aur repo push karna hai.

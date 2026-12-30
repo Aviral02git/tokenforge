@@ -1,0 +1,143 @@
+Tokenizers are the part of a language model that everyone forgets until something goes wrong. The model itself gets the papers and the benchmarks, while the tokenizer quietly decides how text is chopped into pieces before any of that work begins. That choice is not neutral. It sets the length of the sequence the model reads, the cost of every request, and the way rare words, names and non-English scripts are treated.
+
+A byte pair encoding tokenizer starts from a simple idea. Begin with a vocabulary of single characters, then find the pair of symbols that appears most often next to each other in the training text, and replace every occurrence of that pair with a new symbol. Repeat this a few thousand times and the vocabulary fills up with the pieces that the corpus actually uses: common words, common word fragments, and the punctuation and spacing patterns that show up everywhere. The result is a compression scheme that is learned from data instead of designed by hand.
+
+Byte-level BPE takes one more step. Instead of starting from characters, it starts from the 256 possible byte values. Any UTF-8 text can be written as bytes, so nothing is ever unknown, and there is no out-of-vocabulary token to handle. An emoji, a rare surname, a symbol from a script the training corpus never contained, all of it can still be encoded, just with more tokens than usual. The trade is that the model spends part of its sequence budget spelling things out one byte at a time.
+
+Pre-tokenisation is the step that most explanations skip. Before any merge counting happens, the text is split into pieces at word boundaries, and merges are never allowed to cross those boundaries. This keeps the vocabulary from filling up with fragments that straddle a space in the middle of a sentence, which would be useless on their own. It also decides how whitespace is represented. In the scheme used by GPT-2, a single space before a word is glued to the front of that word, so the token for the word carries the information that a space came before it.
+
+Vocabulary size is a budget. A larger vocabulary means shorter sequences and faster inference, but every token costs parameters in the embedding table, and tokens that appear only a handful of times during training are learned badly. A smaller vocabulary keeps the embedding table cheap and forces the model to compose words from reusable fragments, which helps with rare words and with languages that build long words by adding pieces. Most production models land somewhere between thirty thousand and two hundred thousand tokens, chosen by measuring compression on a held-out sample of the languages the model is expected to serve.
+
+Evaluation of a tokenizer is mostly about compression and fairness. Compression is measured in bytes per token, or tokens per word, on text the tokenizer was not trained on. Fairness is measured by doing the same comparison separately for each language and each kind of text. A tokenizer that looks excellent overall can be quietly terrible on one script, and the model built on top of it inherits that handicap. If Hindi text costs four times as many tokens as English text with the same meaning, then Hindi users pay four times as much and get a shorter effective context, for reasons that have nothing to do with their question.
+
+Training a merge table is a small piece of engineering with a few sharp edges. Counting pairs over the whole corpus after every merge is the obvious approach and the one that stalls first, because the work grows with the product of merges and corpus size. Keeping an index from each pair to the words that contain it turns the loop into something that only touches what changed. Ties need a rule, or two runs on the same corpus produce different tables and the experiment stops being reproducible. And the merge table has to be stored exactly, because a single missing entry changes every encoding that follows.
+
+Saving the model deserves more care than it usually gets. The merge table is the model. If it is stored as a list of pairs in the order they were learned, loading is a matter of replaying the merges and rebuilding the vocabulary from the bottom up, and the encoding of any text is then identical to the encoding produced by the original training run. Storing tokens as raw bytes in a JSON file is technically correct and practically unreadable, which is why the byte values are mapped onto printable characters first.
+
+There is a version of this project that is production software and a version that is a learning exercise, and it is worth being clear about which one you are looking at. Production tokenizers are written in Rust, handle parallel encoding, special tokens, chat templates, padding, truncation, and a dozen edge cases around normalisation and Unicode. This one is a readable implementation of the core algorithm: pre-tokenise, count, merge, encode, decode, save, load. It is meant to be small enough to read in one sitting and correct enough that the numbers it reports can be trusted.
+
+The measurements matter more than the description. A compression ratio on the training corpus flatters any model, because the merges were chosen to compress exactly that text. The honest number comes from text the tokenizer has never seen, split by language and by kind of text, with the same measurement repeated for a well-known tokenizer as a reference point. When the comparison is run that way, the interesting result is usually not the overall score but the shape of it.
+
+College projects have a way of turning into portfolio pieces when the numbers are real. A repository that says it implements byte pair encoding is worth very little on its own. A repository that says it implements byte pair encoding, reports that its two thousand token vocabulary compresses held-out English to about three bytes per token, shows where it beats a much larger general tokenizer on Hindi, and explains why, is worth a conversation in an interview. The difference is entirely in whether the claims were measured or imagined.
+
+Writing tests for a tokenizer is mostly about the invariants. Decoding what you encoded must give back the original text, for every input, including text with emoji, mixed scripts, combining marks, and trailing whitespace. The vocabulary size must be exactly what was asked for, or the training must say why it stopped early. Training twice on the same corpus must produce the same table, because otherwise no experiment can be compared to another. Saving and loading must preserve encoding exactly, which catches almost every mistake in the serialisation format.
+
+Devanagari is a good stress test for any tokenizer. Each consonant can carry vowel signs, a virama that suppresses the vowel, nasal marks and stress marks, and those marks are separate code points. A tokenizer that treats every code point as its own unit spends several tokens on a single syllable. A tokenizer that keeps the cluster together can learn the syllable as one piece. The difference on real Hindi text is large enough to see in the first hundred tokens.
+
+Every discussion of tokenizer quality eventually turns into a discussion about who pays for the vocabulary. A model trained mostly on English text will spend its merges on English fragments, and every other language will be spelled out in pieces the model never learned to use well. The fix is not exotic: put the languages you care about into the training corpus, measure them separately, and choose the vocabulary size with those numbers in front of you instead of a single aggregate score.
+
+Numbers are a good place to start reading any project. What was trained, on how much text, with what vocabulary size, and what did the held-out measurements come out to. If a repository shows the command that produced the numbers, and the log of the run, the reader can repeat the experiment and check the claim. That is a much stronger signal than a paragraph of adjectives about performance.
+
+नमस्ते दुनिया। यह एक छोटा सा पाठ है जिसका उद्देश्य हिंदी भाषा में टोकनाइज़र के काम को समझाना है। जब हम किसी वाक्य को छोटे-छोटे हिस्सों में तोड़ते हैं, तो हर हिस्सा एक टोकन कहलाता है। मॉडल इन्हीं टोकन को पढ़ता है और अगला टोकन अनुमान लगाता है। अगर हिंदी के शब्द बहुत छोटे-छोटे टुकड़ों में बँट जाएँ, तो एक ही बात कहने में ज़्यादा टोकन लगेंगे और लागत भी बढ़ जाएगी।
+
+हिंदी की लिपि देवनागरी में हर व्यंजन के साथ मात्राएँ जुड़ती हैं। क, का, कि, की, कु, कू, के, कै, को, कौ, कं, कः, क्, क्र, क्ष, त्र, ज्ञ। अगर टोकनाइज़र हर मात्रा को अलग गिने, तो एक अक्षर भी कई टोकन में बदल जाएगा। इसलिए ज़रूरी है कि व्यंजन और उसकी मात्रा को एक ही इकाई माना जाए। इसी तरह "किताब", "किताबें", "पढ़ाई", "पढ़ना", "लिखना", "लिखावट" जैसे शब्दों में एक जैसे टुकड़े दोहराए जाने चाहिए, जिससे शब्दकोश छोटा रहे और मॉडल को कम टोकन में काम चले।
+
+आज सुबह मैंने एक छोटा सा प्रयोग किया। एक ही अनुच्छेद को दो अलग-अलग टोकनाइज़र से गिना। पहले वाले ने अठारह सौ चौवालीस टोकन बनाए और दूसरे ने सिर्फ़ नौ सौ सत्तर। फ़र्क़ साफ़ था, लेकिन वजह टोकनाइज़र का आकार नहीं था, वजह यह थी कि दूसरे वाले को हिंदी का पाठ पढ़ाया गया था। जिस भाषा का पाठ सीखने में शामिल नहीं होता, उस भाषा पर हर टोकनाइज़र कमज़ोर ही रहता है।
+
+विश्वविद्यालय में आज कक्षा में शिक्षक ने पूछा कि भाषा के मॉडल में शब्दकोश का आकार क्यों मायने रखता है। उत्तर यह है कि हर टोकन के लिए अलग पंक्ति बनती है, और वह पंक्ति सीखी जाती है। जो टोकन पाठ में गिनती के ही बार आते हैं, उनकी पंक्ति ठीक से नहीं सीखी जाती। इसलिए बड़ा शब्दकोश हमेशा बेहतर नहीं होता। ज़रूरत के हिसाब से चुनाव करना पड़ता है।
+
+परीक्षा से पहले मैंने नोट्स बनाए। पहला अध्याय: टोकन क्या है और क्यों ज़रूरी है। दूसरा अध्याय: बाइट और अक्षर में अंतर। तीसरा अध्याय: जोड़े कैसे गिने जाते हैं। चौथा अध्याय: एक से ज़्यादा बार आने वाले जोड़े का चुनाव। पाँचवाँ अध्याय: बचत और गुणवत्ता के बीच संतुलन। छठा अध्याय: परीक्षण और माप। सातवाँ अध्याय: सीमाएँ और आगे की दिशा। इन सात अध्यायों को एक साथ पढ़ने से तस्वीर साफ़ हो जाती है।
+
+घर पर माँ ने चाय बनाई और पूछा कि कंप्यूटर पर इतनी देर क्या लिखता रहता है। मैंने कहा कि एक छोटा सा काम कर रहा हूँ जिसमें टेक्स्ट को टुकड़ों में तोड़ना होता है। उन्होंने कहा कि यह तो स्कूल में शब्द तोड़ने वाला अभ्यास था। मैंने कहा, लगभग वही बात है, बस यहाँ हर टुकड़े को एक अंक दिया जाता है और मशीन उन्हीं अंकों से पढ़ती है।
+
+फ़र्रुख़ाबाद की सड़कों पर शाम को भीड़ बहुत होती है। मैं आम तौर पर साइकिल से कॉलेज जाता हूँ, लेकिन बारिश के दिनों में बस लेनी पड़ती है। कल बस दस मिनट देर से आई और मैं कक्षा में देर से पहुँचा। शिक्षक ने कुछ नहीं कहा, लेकिन मैंने अगली बार जल्दी निकलने का मन बना लिया। छोटी-छोटी आदतें ही दिन को ठीक या खराब बनाती हैं।
+
+पुस्तकालय में एक पुरानी किताब मिली जिसमें भाषा और गणित के बीच के संबंध पर लिखा था। उसमें बताया गया था कि किसी भी भाषा को अंकों की श्रृंखला में बदला जा सकता है, और यही विचार आधुनिक भाषा मॉडल की नींव है। किताब की भाषा कठिन थी, इसलिए मैंने हर पन्ने पर दो-तीन वाक्य अलग कॉपी में लिखे और बाद में उन्हें सरल शब्दों में दोबारा लिखा। यह तरीका धीमा है, लेकिन याद रहता है।
+
+अगर आप अपना खुद का टोकनाइज़र बनाना चाहते हैं तो सबसे पहले एक छोटा सा पाठ इकट्ठा करें। उसमें वे सब चीज़ें रखें जो आपके काम में आती हैं: अंग्रेज़ी वाक्य, हिंदी अनुच्छेद, बोलचाल की हिंदी, कोड, और कुछ नंबर। फिर शब्दकोश का आकार तय करें, जैसे दो हज़ार। फिर जोड़े गिनें और सबसे आम जोड़े को जोड़ते जाएँ। आख़िर में देखें कि जो पाठ सीखने में नहीं था, उस पर कितने बाइट प्रति टोकन मिल रहे हैं। यही असली नतीजा है।
+
+yaar ye tokenizer wala kaam ho gya kya? mujhe lagta hai kal tak ho jayega, bas tests likhne hain. tu bata, vocab size kitna rakhein, 2000 ya 4000? mera mann 2000 pe hai kyunki corpus chhota hai, warna overfit ho jayega.
+
+bhai sun na, ek baat clear kar de. compression ratio ka matlab kya hai? simple hai, kitne bytes ek token mein aa rahe hain. agar 4 bytes per token hai to achha hai, agar 1.5 hai to matlab text zyada tokens mein toot raha hai. aur tokens per word matlab ek word ke liye kitne tokens lag rahe hain.
+
+kal raat ko maine apna code chalaya aur pura night waste ho gaya. ek hi jagah galti thi, pair counts update nahi ho rahe the merge ke baad. ab fix kar diya, sab tests pass ho rahe hain. feeling achhi hai yaar, jab apna likha code chal jata hai to alag hi maza aata hai.
+
+college ke baad plan kya hai? abhi to bas projects pe focus hai. ek achha sa repo banau, README theek se likhun, numbers dikhaun. interview mein kaam aayega. uske baad internship dhoondhenge, remote ho to aur bhi badhiya.
+
+aaj mess ka khana theek nahi tha, dal mein namak zyada tha. phir bhi kha liya kyunki bhukh lagi thi. shaam ko chai peene nikle, doston ke saath bahut der tak baith gaye. padhai kal subah karenge, abhi to sona hai.
+
+ek chhoti si baat, commit message theek se likhna. "fix" mat likho, likho ki kya fix kiya aur kyun. baad mein khud ko samajh aayega. aur README mein chalu karne ka ek hi command hona chahiye, warna koi try hi nahi karega.
+
+कल की बात है, मैंने एक दोस्त को अपना प्रोजेक्ट दिखाया। उसने पहला सवाल यह पूछा कि इसे चलाऊँ कैसे। मैंने कहा कि पहले यह इंस्टॉल करो, फिर यह कमांड चलाओ, फिर यह फ़ाइल बनाओ। उसने कहा कि तीन कदम बहुत हैं। उस दिन मैंने सीखा कि अच्छा प्रोजेक्ट वह नहीं जो लिखने में अच्छा लगे, बल्कि वह जो दूसरे के लिए चलाना आसान हो।
+
+मेरे कमरे में एक छोटा सा डेस्क है, एक पुरानी कुर्सी, और दीवार पर एक कैलेंडर। सुबह की रोशनी खिड़की से सीधे डेस्क पर आती है, इसलिए मैं सुबह जल्दी उठकर काम करना पसंद करता हूँ। दोपहर में शोर बढ़ जाता है और ध्यान भटकता है। शाम को फिर से शांति हो जाती है, लेकिन तब तक थकान आ जाती है। इसलिए सबसे कठिन काम सुबह के दो घंटों में करने की आदत बना ली है।
+
+अच्छे कोड की पहचान यह है कि उसे पढ़कर समझ आ जाए कि वह क्या कर रहा है। टिप्पणियाँ ज़रूरी हैं, लेकिन अगर कोड खुद साफ़ हो तो आधी टिप्पणियों की ज़रूरत नहीं पड़ती। नाम ऐसे चुनें जो काम बता दें। छोटे फ़ंक्शन लिखें जो एक ही काम करें। और जो चीज़ मापी जा सकती है, उसे मापें, अंदाज़े से काम न चलाएँ।
+
+परीक्षा के दिन हॉल में घड़ी नहीं थी और मोबाइल बाहर जमा करना पड़ा। शुरुआती दस मिनट बहुत लंबे लगे, फिर ध्यान सवालों पर लग गया और समय तेज़ी से बीता। आखिरी सवाल पर मैं अटक गया, उसे छोड़कर बाकी दोबारा जाँचे। नतीजा ठीक आया। सीख यह रही कि जो सवाल रोक रहा हो, उसे छोड़कर आगे बढ़ना चाहिए, बाद में लौटना चाहिए।
+
+सर्दियों में सुबह की चाय बनाना एक अलग ही अनुभव है। पानी उबलते ही अदरक और इलायची डालते हैं, फिर पत्ती, फिर दूध। दो मिनट बाद छानकर कप में डालते हैं। पूरे घर में खुशबू फैल जाती है। माँ कहती हैं कि चाय बनाने का तरीका हर घर में अलग होता है, लेकिन सुबह की चाय सबके यहाँ एक जैसी ही लगती है।
+
+योजना बनाना आसान है, उसे पूरा करना कठिन। मैंने कई बार बड़ी योजनाएँ बनाईं और तीसरे दिन छोड़ दीं। बाद में तरीका बदला: हर दिन सिर्फ़ एक छोटा काम तय करना, जो आधे घंटे में हो जाए। महीने के अंत में देखा कि छोटे कामों से ही बड़ा काम बन गया था। तेज़ी से बढ़ने से ज़्यादा ज़रूरी है रुकना नहीं।
+
+def train(corpus, vocab_size):
+    pairs = count_pairs(corpus)
+    merges = []
+    while 256 + len(merges) < vocab_size:
+        pair = best_pair(pairs)
+        if pair is None:
+            break
+        merges.append(pair)
+        corpus = apply_merge(corpus, pair)
+        pairs = count_pairs(corpus)
+    return merges
+
+
+class Tokenizer:
+    def __init__(self, merges):
+        self.merges = merges
+        self.vocab = {i: bytes([i]) for i in range(256)}
+
+    def encode(self, text):
+        ids = list(text.encode("utf-8"))
+        for a, b in self.merges:
+            ids = merge(ids, a, b)
+        return ids
+
+
+async function loadModel(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`failed to load ${url}: ${response.status}`);
+  }
+  const data = await response.json();
+  return data;
+}
+
+const results = items
+  .filter((item) => item.score > 0.5)
+  .map((item) => ({ id: item.id, label: item.label.trim() }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+
+
+SELECT user_id, count(*) AS orders, sum(total) AS revenue
+FROM orders
+WHERE created_at >= '2026-01-01'
+GROUP BY user_id
+HAVING count(*) > 3
+ORDER BY revenue DESC
+LIMIT 20;
+
+
+Traceback (most recent call last):
+  File "train.py", line 42, in <module>
+    tokenizer = ByteLevelBPE.train(corpus, vocab_size=2000)
+ValueError: vocab_size must be at least 256 (one id per byte)
+
+$ git status
+On branch main
+Changes not staged for commit:
+	modified:   tokenforge/tokenizer.py
+	modified:   tests/test_roundtrip.py
+
+$ python -m unittest discover -s tests
+....................................
+Ran 36 tests in 0.412s
+
+OK
+
+Contact: aviral.mishra004@gmail.com
+Repo: https://github.com/Aviral02git/tokenforge
+Docs: https://example.org/docs/tokenizer?lang=en&version=1.2
+Price: ₹399 | Date: 2026-12-30 | Time: 22:05 IST
+Range: 1,024 to 65,536 tokens | Speed: ~3.2 MB/s | Memory: 480 MB
