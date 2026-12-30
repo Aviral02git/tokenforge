@@ -26,122 +26,129 @@ slice are in `data/corpus/<code>.titles.txt`.
 {
   "bn": {
     "config": "20231101.bn",
-    "eval_bytes": 121976,
+    "eval_bytes": 163294,
+    "eval_offset_stride": 997,
     "eval_offsets": [
       0.85,
       1.0
     ],
-    "eval_rows": 26,
-    "eval_sha256": "6a4216ba981899e4ece2c4ffba4e113016b4c51785ee0bbfbd07e9953b7cbdd5",
-    "train_bytes": 2604526,
+    "eval_rows": 23,
+    "eval_sha256": "499b70b34af56f85631620a59652c236f900c6d90267196ab5db55e9674b5bdd",
+    "train_bytes": 2604527,
     "train_offsets": [
       0.0,
       0.7
     ],
     "train_rows": 367,
-    "train_sha256": "4ff03b75e2409b8f5f272e6ee3ecd21b5164b1bf5ad50407fcb273214d11c16c"
+    "train_sha256": "27286724e7381717ed72771528b4933eac0e1ec107e778edd6cacf5884f1c144"
   },
   "en": {
     "config": "20231101.en",
-    "eval_bytes": 126360,
+    "eval_bytes": 123007,
+    "eval_offset_stride": 997,
     "eval_offsets": [
       0.85,
       1.0
     ],
-    "eval_rows": 34,
-    "eval_sha256": "f73aea73049405cb1e549d8a656ecdaae7854f8b063fd48602dd8b560ca64cd4",
-    "train_bytes": 4603196,
+    "eval_rows": 57,
+    "eval_sha256": "e1c5c9799579c9621397342738cde0cb7478a7cc5bb83f1034f4fca8e3161c0a",
+    "train_bytes": 9008972,
     "train_offsets": [
       0.0,
       0.7
     ],
-    "train_rows": 999,
-    "train_sha256": "3a2fa92b3e2f066d1d6b062d7930770fb27762236fd4049b4e14c4b28e739745"
+    "train_rows": 2408,
+    "train_sha256": "dcd62b0d41fa7cd6f5e5737d5db0642846565591c0c2aed25c032e0e7cc3a830"
   },
   "hi": {
     "config": "20231101.hi",
-    "eval_bytes": 120888,
-    "eval_offsets": [
-      0.85,
-      1.0
-    ],
-    "eval_rows": 42,
-    "eval_sha256": "f287b3d4ea86af958948297505f6b95182b8bd6c95bdac958d6004274226795b",
-    "train_bytes": 2615688,
-    "train_offsets": [
-      0.0,
-      0.7
-    ],
-    "train_rows": 141,
-    "train_sha256": "cf0595c425c79857f2a78dcb31e6bb73b4576508d3e884a5198c8d7d99eb1279"
-  },
-  "hinglish": {
-    "config": "hin_Latn",
-    "eval_bytes": 120245,
+    "eval_bytes": 121883,
+    "eval_offset_stride": 997,
     "eval_offsets": [
       0.85,
       1.0
     ],
     "eval_rows": 38,
-    "eval_sha256": "05afd6ce8b69a21aea9208ddd22319b146883c1c790c9afaef3dfffb1195fca9",
-    "train_bytes": 2602645,
+    "eval_sha256": "468544ef443886275718409a92d4a740a5301872cca9e785370d5596203e0060",
+    "train_bytes": 2615689,
+    "train_offsets": [
+      0.0,
+      0.7
+    ],
+    "train_rows": 141,
+    "train_sha256": "cd3170560a7bc9852ead3f228d8a96cb21b8af443961439ec9fb0f87d05867a2"
+  },
+  "hinglish": {
+    "config": "hin_Latn",
+    "eval_bytes": 122571,
+    "eval_offset_stride": 997,
+    "eval_offsets": [
+      0.85,
+      1.0
+    ],
+    "eval_rows": 53,
+    "eval_sha256": "8bd624ea198c0aaa3273a8e974e13510b364dc22a35e6b4b94952791c38a1cae",
+    "train_bytes": 2602646,
     "train_offsets": [
       0.0,
       0.7
     ],
     "train_rows": 778,
-    "train_sha256": "05d95b2a9cd9a1117177e004c8c03cf759eff99ecd91d684e42fa50e8846541b"
+    "train_sha256": "c057a480c4424e351ee3369d0d75d6dda256e77e13ecc133942cabd4c3649b81"
   },
   "mr": {
     "config": "20231101.mr",
-    "eval_bytes": 120309,
+    "eval_bytes": 124147,
+    "eval_offset_stride": 997,
     "eval_offsets": [
       0.85,
       1.0
     ],
-    "eval_rows": 43,
-    "eval_sha256": "217cbe1571ac739dd3f45da2cc2aa24da9aba7dd41033af0e717cbc0305a4996",
-    "train_bytes": 2629607,
+    "eval_rows": 27,
+    "eval_sha256": "11085a05ff4a59c9391ce520dc8969d3bfbee2a2c6ac41e793883e51d8175489",
+    "train_bytes": 2629608,
     "train_offsets": [
       0.0,
       0.7
     ],
     "train_rows": 676,
-    "train_sha256": "797c473357b6bdef48ef3d8bd0d61f11bcb0e0021aaa9c5595dc7fd999c9b4bf"
+    "train_sha256": "37d9ffa425a9a5a3e2d8f3f4cfbf80c0f94ee2c8059abba8ea68b1e288d18a6f"
   },
   "ta": {
     "config": "20231101.ta",
-    "eval_bytes": 120757,
+    "eval_bytes": 120590,
+    "eval_offset_stride": 997,
     "eval_offsets": [
       0.85,
       1.0
     ],
-    "eval_rows": 24,
-    "eval_sha256": "b9ffeb2ac58c80c7b347409fa498848babe28c31ada11dde9f68762f90ff3fe6",
-    "train_bytes": 2611458,
+    "eval_rows": 21,
+    "eval_sha256": "edd3910bbf3f88fbec52bf8abf573a66b9e223139ec31b9fdb1f62e8d54d79d2",
+    "train_bytes": 2611459,
     "train_offsets": [
       0.0,
       0.7
     ],
     "train_rows": 517,
-    "train_sha256": "c91187f8dff4bd462b9531ebf9942944c672437cb3bb0ce43a1744bf11e429b2"
+    "train_sha256": "6d38351b8c3cdccc48b13439ffcda2538ef29a9a676cc9b17c97772a29ab5e0e"
   },
   "te": {
     "config": "20231101.te",
-    "eval_bytes": 132680,
+    "eval_bytes": 121224,
+    "eval_offset_stride": 997,
     "eval_offsets": [
       0.85,
       1.0
     ],
-    "eval_rows": 32,
-    "eval_sha256": "d92c1f119ac80ebd137e76b6734ded4ac850e95a9d506f3f69d2603ffaaa3f8c",
-    "train_bytes": 2603812,
+    "eval_rows": 42,
+    "eval_sha256": "ec7fce40e552be758cce812ec5ad9b0e45eb4aab1affa3d14d5aecc1a5fc4633",
+    "train_bytes": 2603813,
     "train_offsets": [
       0.0,
       0.7
     ],
     "train_rows": 275,
-    "train_sha256": "c31bfefb28c2d5ddced258bb7a4e41f66e62b2d4c7e30b00838935ab5f9907f5"
+    "train_sha256": "c88c69f68d4324a3352b37a00a98a6c9e909ffd6e55464e830008158d15aedee"
   }
 }
 ```

@@ -43,7 +43,7 @@ VIEWER = "https://datasets-server.huggingface.co/rows"
 
 # code, dataset config, training bytes, held-out bytes
 WIKI = [
-    ("en", "20231101.en", 4_600_000, 120_000),
+    ("en", "20231101.en", 9_000_000, 120_000),
     ("hi", "20231101.hi", 2_600_000, 120_000),
     ("bn", "20231101.bn", 2_600_000, 120_000),
     ("ta", "20231101.ta", 2_600_000, 120_000),
@@ -120,8 +120,13 @@ def blocked(row: dict) -> bool:
 
 
 def collect(config: str, wanted_bytes: int, seed: int, low: float, high: float,
-            rng: random.Random) -> tuple[str, List[str]]:
-    """Pull rows until ``wanted_bytes`` of clean text are gathered."""
+            rng: random.Random, stride: int = 0) -> tuple[str, List[str]]:
+    """Pull rows until ``wanted_bytes`` of clean text are gathered.
+
+    With ``stride`` set the offsets walk a fixed arithmetic sequence instead
+    of drawing from ``rng``, which is how the held-out slices are picked: the
+    same text comes out whatever the training size is.
+    """
     total = fetch(config, 0, 1)["num_rows_total"]
     chunks: List[str] = []
     titles: List[str] = []
@@ -130,7 +135,12 @@ def collect(config: str, wanted_bytes: int, seed: int, low: float, high: float,
     attempts = 0
     while size < wanted_bytes and attempts < 400:
         attempts += 1
-        offset = int(total * low) + rng.randrange(max(span, 1))
+        if stride:
+            offset = int(total * low) + attempts * stride
+            if offset + 100 > total:
+                offset = int(total * low) + (attempts % 7) * stride
+        else:
+            offset = int(total * low) + rng.randrange(max(span, 1))
         payload = fetch(config, offset, 100)
         for item in payload.get("rows", []):
             row = item["row"]
@@ -154,28 +164,41 @@ def sha256(data: bytes) -> str:
 
 
 def write_slice(code: str, config: str, train_bytes: int, eval_bytes: int,
-                record: Dict[str, object]) -> None:
+                record: Dict[str, object], eval_only: bool = False) -> None:
     rng = random.Random(f"tokenforge-{code}")
-    train_text, train_titles = collect(config, train_bytes, 0, 0.0, TRAIN_FRACTION, rng)
-    eval_text, eval_titles = collect(config, eval_bytes, 1, EVAL_START_FRACTION, 1.0, rng)
+    if eval_only and (CORPUS_DIR / f"{code}.txt").exists():
+        train_text = (CORPUS_DIR / f"{code}.txt").read_text(encoding="utf-8")
+        train_titles = []
+    else:
+        train_text, train_titles = collect(config, train_bytes, 0, 0.0, TRAIN_FRACTION, rng)
+    eval_text, eval_titles = collect(
+        config, eval_bytes, 1, EVAL_START_FRACTION, 1.0, rng, stride=997
+    )
 
     train_path = CORPUS_DIR / f"{code}.txt"
     eval_path = EVAL_DIR / f"{code}.txt"
     train_path.write_text(train_text + "\n", encoding="utf-8")
     eval_path.write_text(eval_text + "\n", encoding="utf-8")
-    (CORPUS_DIR / f"{code}.titles.txt").write_text(
-        "\n".join(train_titles) + "\n", encoding="utf-8"
-    )
+    if train_titles:
+        (CORPUS_DIR / f"{code}.titles.txt").write_text(
+            "\n".join(train_titles) + "\n", encoding="utf-8"
+        )
+    previous = record.get(code) or {}
+    if eval_only and previous:
+        train_rows = previous.get("train_rows", 0)
+    else:
+        train_rows = len(train_titles)
     record[code] = {
         "config": config,
         "train_bytes": len((train_text + "\n").encode("utf-8")),
         "eval_bytes": len((eval_text + "\n").encode("utf-8")),
         "train_sha256": sha256((train_text + "\n").encode("utf-8")),
         "eval_sha256": sha256((eval_text + "\n").encode("utf-8")),
-        "train_rows": len(train_titles),
+        "train_rows": train_rows,
         "eval_rows": len(eval_titles),
         "train_offsets": [0.0, TRAIN_FRACTION],
         "eval_offsets": [EVAL_START_FRACTION, 1.0],
+        "eval_offset_stride": 997,
     }
     print(
         f"{code:>9}  train {record[code]['train_bytes']:>9,} B  "
@@ -215,6 +238,9 @@ slice are in `data/corpus/<code>.titles.txt`.
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", help="one slice code, e.g. hi")
+    parser.add_argument(
+        "--eval-only", action="store_true", help="rebuild just the held-out slice"
+    )
     args = parser.parse_args()
 
     CORPUS_DIR.mkdir(parents=True, exist_ok=True)
@@ -230,7 +256,7 @@ def main() -> int:
     for code, config, train_bytes, eval_bytes in WIKI + [HINGLISH]:
         if args.only and code != args.only:
             continue
-        write_slice(code, config, train_bytes, eval_bytes, record)
+        write_slice(code, config, train_bytes, eval_bytes, record, args.eval_only)
         sources_path.write_text(
             SOURCES_HEADER + "```json\n" + json.dumps(record, indent=2, sort_keys=True) + "\n```\n",
             encoding="utf-8",
