@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tokenforge"
+version = "0.1.0"
+description = "A byte-level BPE tokenizer written from scratch: train, save, load, encode, decode."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Aviral Mishra" }]
+keywords = ["bpe", "tokenizer", "nlp", "byte-pair-encoding"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.optional-dependencies]
+compare = ["tiktoken>=0.7"]
+
+[project.scripts]
+tokenforge = "tokenforge.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Aviral02git/tokenforge"
+
+[tool.setuptools]
+packages = ["tokenforge"]

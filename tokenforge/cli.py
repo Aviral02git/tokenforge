@@ -1,0 +1,141 @@
+"""Command line interface: train, encode, decode, info."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .tokenizer import ByteLevelBPE
+
+
+def _read_text(args) -> str:
+    if getattr(args, "text_file", None):
+        return Path(args.text_file).read_text(encoding="utf-8")
+    if getattr(args, "text", None) is not None:
+        return args.text
+    if not sys.stdin.isatty():
+        return sys.stdin.read()
+    raise SystemExit("pass --text, --text-file, or pipe text on stdin")
+
+
+def cmd_train(args) -> int:
+    corpus = Path(args.corpus).read_text(encoding="utf-8")
+    print(
+        f"training on {len(corpus.encode('utf-8')):,} bytes "
+        f"({len(corpus):,} characters), target vocab {args.vocab_size:,}",
+        file=sys.stderr,
+    )
+    tokenizer = ByteLevelBPE.train(
+        corpus,
+        vocab_size=args.vocab_size,
+        min_pair_count=args.min_pair_count,
+        log=lambda message: print(message, file=sys.stderr),
+    )
+    tokenizer.save(args.out)
+    meta = tokenizer.meta
+    print(
+        f"done: {tokenizer.vocab_size:,} tokens, {tokenizer.num_merges:,} merges, "
+        f"{meta.get('train_seconds', 0)}s",
+        file=sys.stderr,
+    )
+    print(f"saved {args.out}", file=sys.stderr)
+    return 0
+
+
+def cmd_encode(args) -> int:
+    tokenizer = ByteLevelBPE.load(args.model)
+    text = _read_text(args)
+    ids = tokenizer.encode(text)
+    if args.json:
+        print(json.dumps({"ids": ids, "count": len(ids)}))
+        return 0
+    if args.show_tokens:
+        for token_id in ids:
+            print(f"{token_id:>6}  {tokenizer.token_display(token_id)!r}")
+        sys.stdout.flush()
+        print(f"# {len(ids)} tokens", file=sys.stderr)
+        return 0
+    print(" ".join(str(token_id) for token_id in ids))
+    return 0
+
+
+def cmd_decode(args) -> int:
+    tokenizer = ByteLevelBPE.load(args.model)
+    if args.ids_file:
+        raw = Path(args.ids_file).read_text(encoding="utf-8")
+    elif args.ids is not None:
+        raw = args.ids
+    else:
+        raw = sys.stdin.read()
+    ids = [int(part) for part in raw.replace(",", " ").split()]
+    sys.stdout.write(tokenizer.decode(ids))
+    return 0
+
+
+def cmd_info(args) -> int:
+    tokenizer = ByteLevelBPE.load(args.model)
+    meta = tokenizer.meta
+    print(f"vocab size     {tokenizer.vocab_size:,}")
+    print(f"merges         {tokenizer.num_merges:,}")
+    if meta:
+        print(f"corpus bytes   {meta.get('corpus_bytes', 0):,}")
+        print(f"unique pieces  {meta.get('unique_pieces', 0):,}")
+        before = meta.get("tokens_before_merges") or 0
+        after = meta.get("tokens_after_merges") or 0
+        if before and after:
+            print(f"tokens before  {before:,}")
+            print(f"tokens after   {after:,}")
+            print(f"compression    {before / after:.2f}x on the training corpus")
+        print(f"train seconds  {meta.get('train_seconds', 0)}")
+    longest = sorted(range(256, tokenizer.vocab_size), key=lambda i: -len(tokenizer.token_bytes(i)))
+    print(f"\nlongest {args.top} tokens:")
+    for token_id in longest[: args.top]:
+        raw = tokenizer.token_bytes(token_id)
+        print(f"  {token_id:>6}  {len(raw):>2} bytes  {raw.decode('utf-8', errors='replace')!r}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="tokenforge",
+        description="Train and use a byte-level BPE tokenizer.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_train = sub.add_parser("train", help="learn a merge table from a corpus file")
+    p_train.add_argument("--corpus", required=True, help="UTF-8 text file to train on")
+    p_train.add_argument("--vocab-size", type=int, default=2000, help="total tokens, bytes included")
+    p_train.add_argument("--min-pair-count", type=int, default=2, help="stop when the best pair is rarer than this")
+    p_train.add_argument("--out", required=True, help="where to write the merge table (JSON)")
+    p_train.set_defaults(func=cmd_train)
+
+    p_encode = sub.add_parser("encode", help="turn text into token ids")
+    p_encode.add_argument("--model", required=True, help="merge table saved by train")
+    p_encode.add_argument("--text", help="text to encode")
+    p_encode.add_argument("--text-file", help="file to encode")
+    p_encode.add_argument("--show-tokens", action="store_true", help="print one token per line")
+    p_encode.add_argument("--json", action="store_true", help="print ids as JSON")
+    p_encode.set_defaults(func=cmd_encode)
+
+    p_decode = sub.add_parser("decode", help="turn token ids back into text")
+    p_decode.add_argument("--model", required=True, help="merge table saved by train")
+    p_decode.add_argument("--ids", help="space or comma separated token ids")
+    p_decode.add_argument("--ids-file", help="file of token ids")
+    p_decode.set_defaults(func=cmd_decode)
+
+    p_info = sub.add_parser("info", help="show what is inside a merge table")
+    p_info.add_argument("--model", required=True, help="merge table saved by train")
+    p_info.add_argument("--top", type=int, default=10, help="how many longest tokens to list")
+    p_info.set_defaults(func=cmd_info)
+    return parser
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
