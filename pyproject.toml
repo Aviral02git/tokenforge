@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tokenforge"
-version = "0.1.0"
-description = "A byte-level BPE tokenizer written from scratch: train, save, load, encode, decode."
+version = "0.2.0"
+description = "A byte-level BPE tokenizer built for Indian languages: Hindi, Bengali, Tamil, Telugu, Marathi, Hinglish."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -29,3 +29,7 @@ Repository = "https://github.com/Aviral02git/tokenforge"
 
 [tool.setuptools]
 packages = ["tokenforge"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+tokenforge = ["data/*.json"]

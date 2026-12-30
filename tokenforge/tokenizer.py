@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import urllib.request
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Union
 
@@ -10,10 +12,17 @@ from .bytecodec import BYTE_TO_CHAR, CHAR_TO_BYTE
 from .pretokenize import pretokenize
 from .trainer import Pair, TrainedModel, train
 
-__all__ = ["ByteLevelBPE", "FORMAT"]
+__all__ = ["Tokenizer", "ByteLevelBPE", "FORMAT"]
 
 FORMAT = "byte-level-bpe"
 VERSION = 1
+
+#: Models that ship inside the package, by the name you pass to
+#: :meth:`Tokenizer.from_pretrained`.
+BUNDLED = {
+    "tokenforge-32k": "tokenforge-32k.json",
+}
+DEFAULT_MODEL = "tokenforge-32k"
 
 
 class ByteLevelBPE:
@@ -192,6 +201,37 @@ class ByteLevelBPE:
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
         return cls.from_dict(payload)
 
+    # ------------------------------------------------------- pretrained
+    @classmethod
+    def from_pretrained(
+        cls,
+        name: Optional[Union[str, Path]] = None,
+        cache_dir: Optional[Union[str, Path]] = None,
+    ) -> "ByteLevelBPE":
+        """Load a released model, or one from a path or an ``http(s)`` URL.
+
+        ``name`` may be:
+
+        * ``None`` or ``"tokenforge-32k"``: the 32,768 token multilingual
+          model that ships inside the package, so this works straight after
+          ``pip install`` with no download.
+        * a path to a merge table saved by :meth:`save`.
+        * an ``http(s)`` URL, which is downloaded once into ``cache_dir``
+          (``~/.cache/tokenforge`` by default) and reused after that.
+        """
+        if name is None or (isinstance(name, str) and name in BUNDLED):
+            bundled = BUNDLED[name or DEFAULT_MODEL]
+            return cls.load(_package_data(bundled))
+        if isinstance(name, str) and name.startswith(("http://", "https://")):
+            return cls.load(_download(name, cache_dir))
+        return cls.load(name)
+
+    @classmethod
+    def from_files(cls, paths: Iterable[Union[str, Path]], **kwargs) -> "ByteLevelBPE":
+        """Train on several UTF-8 text files at once."""
+        corpus = "\n".join(Path(path).read_text(encoding="utf-8") for path in paths)
+        return cls.train(corpus, **kwargs)
+
 
 def _token_to_id(token: str, by_bytes: Dict[bytes, int]) -> int:
     """Find the id whose bytes equal the bytes behind ``token``."""
@@ -200,3 +240,33 @@ def _token_to_id(token: str, by_bytes: Dict[bytes, int]) -> int:
         return by_bytes[data]
     except KeyError:
         raise ValueError(f"merge table refers to an unknown token: {token!r}") from None
+
+
+def _package_data(filename: str) -> Path:
+    """Path of a model file shipped inside the installed package."""
+    try:
+        from importlib.resources import files
+    except ImportError:  # pragma: no cover - Python 3.8 and older
+        return Path(__file__).resolve().parent / "data" / filename
+    return Path(str(files("tokenforge").joinpath("data", filename)))
+
+
+def _download(url: str, cache_dir: Optional[Union[str, Path]]) -> Path:
+    """Fetch a merge table over HTTP and keep it in the cache directory."""
+    base = Path(cache_dir) if cache_dir else Path(
+        os.environ.get("TOKENFORGE_CACHE", Path.home() / ".cache" / "tokenforge")
+    )
+    base.mkdir(parents=True, exist_ok=True)
+    target = base / url.rsplit("/", 1)[-1]
+    if target.exists() and target.stat().st_size > 0:
+        return target
+    with urllib.request.urlopen(url, timeout=60) as response:
+        data = response.read()
+    temporary = target.with_suffix(target.suffix + ".part")
+    temporary.write_bytes(data)
+    temporary.replace(target)
+    return target
+
+
+#: The tokenizer class. ``ByteLevelBPE`` is kept as the original name.
+Tokenizer = ByteLevelBPE

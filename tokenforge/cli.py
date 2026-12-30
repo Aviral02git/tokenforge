@@ -7,7 +7,15 @@ import json
 import sys
 from pathlib import Path
 
-from .tokenizer import ByteLevelBPE
+from .tokenizer import ByteLevelBPE, DEFAULT_MODEL
+
+
+def _load_model(args) -> ByteLevelBPE:
+    """Load ``--model``, or the bundled model when no path is given."""
+    if getattr(args, "model", None):
+        return ByteLevelBPE.load(args.model)
+    print(f"using the bundled {DEFAULT_MODEL} model", file=sys.stderr)
+    return ByteLevelBPE.from_pretrained()
 
 
 def _read_text(args) -> str:
@@ -20,8 +28,32 @@ def _read_text(args) -> str:
     raise SystemExit("pass --text, --text-file, or pipe text on stdin")
 
 
+def _read_corpus(paths) -> str:
+    """Concatenate every corpus file given, expanding directories."""
+    files = []
+    for entry in paths:
+        path = Path(entry)
+        if path.is_dir():
+            files.extend(
+                sorted(
+                    child
+                    for child in path.glob("*.txt")
+                    if not child.name.endswith(".titles.txt")
+                )
+            )
+        else:
+            files.append(path)
+    if not files:
+        raise SystemExit(f"no corpus files found in {paths}")
+    chunks = []
+    for path in files:
+        chunks.append(path.read_text(encoding="utf-8"))
+        print(f"  {path} ({path.stat().st_size:,} bytes)", file=sys.stderr)
+    return "\n".join(chunks)
+
+
 def cmd_train(args) -> int:
-    corpus = Path(args.corpus).read_text(encoding="utf-8")
+    corpus = _read_corpus(args.corpus)
     print(
         f"training on {len(corpus.encode('utf-8')):,} bytes "
         f"({len(corpus):,} characters), target vocab {args.vocab_size:,}",
@@ -45,7 +77,7 @@ def cmd_train(args) -> int:
 
 
 def cmd_encode(args) -> int:
-    tokenizer = ByteLevelBPE.load(args.model)
+    tokenizer = _load_model(args)
     text = _read_text(args)
     ids = tokenizer.encode(text)
     if args.json:
@@ -62,7 +94,7 @@ def cmd_encode(args) -> int:
 
 
 def cmd_decode(args) -> int:
-    tokenizer = ByteLevelBPE.load(args.model)
+    tokenizer = _load_model(args)
     if args.ids_file:
         raw = Path(args.ids_file).read_text(encoding="utf-8")
     elif args.ids is not None:
@@ -75,7 +107,7 @@ def cmd_decode(args) -> int:
 
 
 def cmd_info(args) -> int:
-    tokenizer = ByteLevelBPE.load(args.model)
+    tokenizer = _load_model(args)
     meta = tokenizer.meta
     print(f"vocab size     {tokenizer.vocab_size:,}")
     print(f"merges         {tokenizer.num_merges:,}")
@@ -105,14 +137,17 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_train = sub.add_parser("train", help="learn a merge table from a corpus file")
-    p_train.add_argument("--corpus", required=True, help="UTF-8 text file to train on")
+    p_train.add_argument(
+        "--corpus", required=True, nargs="+",
+        help="UTF-8 text file(s) or a directory of .txt files to train on",
+    )
     p_train.add_argument("--vocab-size", type=int, default=2000, help="total tokens, bytes included")
     p_train.add_argument("--min-pair-count", type=int, default=2, help="stop when the best pair is rarer than this")
     p_train.add_argument("--out", required=True, help="where to write the merge table (JSON)")
     p_train.set_defaults(func=cmd_train)
 
     p_encode = sub.add_parser("encode", help="turn text into token ids")
-    p_encode.add_argument("--model", required=True, help="merge table saved by train")
+    p_encode.add_argument("--model", help="merge table saved by train (default: the bundled model)")
     p_encode.add_argument("--text", help="text to encode")
     p_encode.add_argument("--text-file", help="file to encode")
     p_encode.add_argument("--show-tokens", action="store_true", help="print one token per line")
@@ -120,13 +155,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_encode.set_defaults(func=cmd_encode)
 
     p_decode = sub.add_parser("decode", help="turn token ids back into text")
-    p_decode.add_argument("--model", required=True, help="merge table saved by train")
+    p_decode.add_argument("--model", help="merge table saved by train (default: the bundled model)")
     p_decode.add_argument("--ids", help="space or comma separated token ids")
     p_decode.add_argument("--ids-file", help="file of token ids")
     p_decode.set_defaults(func=cmd_decode)
 
     p_info = sub.add_parser("info", help="show what is inside a merge table")
-    p_info.add_argument("--model", required=True, help="merge table saved by train")
+    p_info.add_argument("--model", help="merge table saved by train (default: the bundled model)")
     p_info.add_argument("--top", type=int, default=10, help="how many longest tokens to list")
     p_info.set_defaults(func=cmd_info)
     return parser
