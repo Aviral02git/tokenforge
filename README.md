@@ -9,7 +9,9 @@ A tokenizer for Indian languages, built from scratch: byte-level BPE with an Ind
 
 On professionally translated text it has never seen (FLORES-200), the same sentence costs **1.33x to 1.65x the English token count** in Hindi, Bengali, Tamil, Telugu and Marathi. GPT-4o's tokenizer pays 1.57x to 1.98x with six times the vocabulary; GPT-4's pays 4.8x to 8.3x. And a small GPT trained with tokenforge reaches **10% lower bits per byte (16% on Hindi)** than the same model trained with GPT-2-style BPE on the same data at the same compute.
 
-**[Try it in the browser](https://aviral02git.github.io/tokenforge/)**, or:
+**[Try the playground](https://aviral02git.github.io/tokenforge/)** | [Technical report](docs/REPORT.md) | [Full evaluation](results/eval_report.md) | [Tokenizer on Hugging Face](https://huggingface.co/aviwork/tokenforge-32k)
+
+Install:
 
 ```bash
 pip install git+https://github.com/Aviral02git/tokenforge
