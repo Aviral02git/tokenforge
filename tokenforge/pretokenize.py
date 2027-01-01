@@ -3,13 +3,22 @@
 Merges never cross a piece boundary, so this step decides what the
 learned vocabulary can and cannot represent. It follows the GPT-2 rule
 (contractions, optional single leading space, letter runs, digit runs,
-symbol runs, whitespace runs) with one deliberate change for Indic
-scripts: combining marks stay attached to the letter they belong to.
+symbol runs, whitespace runs) with three deliberate changes:
 
-Without that change a Devanagari syllable like "कि" is two separate
-pieces (क + ि) and no merge can ever join them, which wastes vocabulary
-on every Hindi word. Keeping the cluster together lets BPE learn whole
-syllables instead.
+1. **Indic clusters stay whole.** A combining mark (vowel sign, virama,
+   nukta, anusvara) stays attached to the letter it belongs to. Without
+   this, "कि" is two pieces (क + ि) and no merge can ever join them.
+2. **Zero-width joiners are part of the word.** U+200C (ZWNJ) and U+200D
+   (ZWJ) are format characters, not punctuation. They select conjunct
+   shapes in Marathi, Bengali, Telugu and Malayalam ("क्‍ष", eyelash ra), so
+   they stay inside the word rather than cutting it in three.
+3. **Digits come in groups of at most three**, as in GPT-4's cl100k. A
+   long number no longer becomes one piece that the vocabulary can only
+   memorise, and "2026" and "20260101" share the same digit tokens.
+
+The same rule is written as a single regular expression in
+:data:`SPLIT_PATTERN`, which is what the Hugging Face export uses. The test
+suite checks that both give identical pieces.
 """
 
 from __future__ import annotations
@@ -17,9 +26,30 @@ from __future__ import annotations
 import unicodedata
 from typing import List
 
-__all__ = ["pretokenize", "is_letter", "is_mark"]
+__all__ = [
+    "pretokenize",
+    "is_letter",
+    "is_mark",
+    "is_joiner",
+    "MAX_DIGITS",
+    "SPLIT_PATTERN",
+]
 
 CONTRACTIONS = ("'s", "'t", "'re", "'ve", "'m", "'ll", "'d")
+JOINERS = frozenset("\u200c\u200d")
+MAX_DIGITS = 3
+
+#: The pre-tokenisation rule as one regex (Oniguruma / ``regex`` syntax).
+#: Alternatives are tried in order at every position, like the loop below.
+SPLIT_PATTERN = (
+    r" ?(?i:'s|'t|'re|'ve|'m|'ll|'d)"
+    "| ?(?:\\p{L}[\\p{M}\u200c\u200d]*)+"
+    r"| ?\p{N}{1,3}\p{M}*"
+    r"| ?[^\s\p{L}\p{N}]+"
+    r"|\s+(?= \S)"
+    r"|\s*[^\S ](?!\s)"
+    r"|\s+"
+)
 
 
 def is_letter(ch: str) -> bool:
@@ -31,27 +61,39 @@ def is_mark(ch: str) -> bool:
     return unicodedata.category(ch) in ("Mn", "Mc", "Me")
 
 
+def is_joiner(ch: str) -> bool:
+    """Zero-width non-joiner and joiner, which shape Indic conjuncts."""
+    return ch in JOINERS
+
+
 def _is_number(ch: str) -> bool:
     return unicodedata.category(ch).startswith("N")
 
 
+#: ``str.isspace`` also accepts the four ASCII information separators, which
+#: are not Unicode White_Space and which ``\s`` in a regex does not match.
+_NOT_SPACE = frozenset("\x1c\x1d\x1e\x1f")
+
+
 def _is_space(ch: str) -> bool:
-    return ch.isspace()
+    return ch.isspace() and ch not in _NOT_SPACE
 
 
 def _word_run(text: str, i: int) -> int:
-    """End index of a run of letters, each followed by its combining marks."""
+    """End of a run of letters, each followed by its marks and joiners."""
     n = len(text)
     while i < n and is_letter(text[i]):
         i += 1
-        while i < n and is_mark(text[i]):
+        while i < n and (is_mark(text[i]) or text[i] in JOINERS):
             i += 1
     return i
 
 
 def _number_run(text: str, i: int) -> int:
+    """At most :data:`MAX_DIGITS` digits, then any marks attached to them."""
     n = len(text)
-    while i < n and _is_number(text[i]):
+    stop = i + MAX_DIGITS
+    while i < n and i < stop and _is_number(text[i]):
         i += 1
     while i < n and is_mark(text[i]):
         i += 1
@@ -72,7 +114,7 @@ def pretokenize(text: str) -> List[str]:
     """Return the pre-tokenisation of ``text``.
 
     The pieces concatenate back to ``text`` exactly, so nothing is lost
-    before the byte step.
+    before the byte step. Normalisation, if any, happens before this.
     """
     pieces: List[str] = []
     n = len(text)
