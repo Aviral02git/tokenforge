@@ -1,25 +1,30 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77", "setuptools-rust>=1.9"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "tokenforge"
-version = "0.2.0"
+version = "0.3.0"
 description = "A byte-level BPE tokenizer built for Indian languages: Hindi, Bengali, Tamil, Telugu, Marathi, Hinglish."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "Aviral Mishra" }]
-keywords = ["bpe", "tokenizer", "nlp", "byte-pair-encoding"]
+keywords = ["bpe", "tokenizer", "nlp", "byte-pair-encoding", "indic", "hindi", "llm"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
 ]
 dependencies = []
 
 [project.optional-dependencies]
-compare = ["tiktoken>=0.7"]
+compare = ["tiktoken>=0.7", "tokenizers>=0.19,<1", "sentencepiece>=0.2", "huggingface_hub"]
+hf = ["tokenizers>=0.19,<1", "transformers>=4.40"]
+experiment = ["torch>=2.2", "numpy", "tokenizers>=0.19,<1", "sentencepiece>=0.2"]
+demo = ["gradio>=4"]
+dev = ["pytest", "hypothesis", "regex", "ruff", "mypy", "tokenizers>=0.19,<1"]
 
 [project.scripts]
 tokenforge = "tokenforge.cli:main"
@@ -32,4 +37,32 @@ packages = ["tokenforge"]
 include-package-data = true
 
 [tool.setuptools.package-data]
-tokenforge = ["data/*.json"]
+tokenforge = ["data/*.json", "py.typed"]
+
+# The Rust core is optional: with a Rust toolchain it is built into
+# tokenforge/_core, without one the install still succeeds and the
+# pure-Python implementation is used.
+[[tool.setuptools-rust.ext-modules]]
+target = "tokenforge._core"
+path = "rust/Cargo.toml"
+binding = "PyO3"
+optional = true
+debug = false
+py-limited-api = "auto"
+
+[tool.ruff]
+line-length = 110
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "UP006", "UP007", "UP035", "UP045"]
+
+[tool.mypy]
+python_version = "3.9"
+files = ["tokenforge"]
+ignore_missing_imports = true
+warn_unused_ignores = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -42,7 +42,7 @@ MAX_DIGITS = 3
 #: The pre-tokenisation rule as one regex (Oniguruma / ``regex`` syntax).
 #: Alternatives are tried in order at every position, like the loop below.
 SPLIT_PATTERN = (
-    r" ?(?i:'s|'t|'re|'ve|'m|'ll|'d)"
+    r" ?'(?:[sS]|[tT]|[rR][eE]|[vV][eE]|[mM]|[lL][lL]|[dD])"
     "| ?(?:\\p{L}[\\p{M}\u200c\u200d]*)+"
     r"| ?\p{N}{1,3}\p{M}*"
     r"| ?[^\s\p{L}\p{N}]+"
@@ -146,12 +146,15 @@ def pretokenize(text: str) -> List[str]:
             continue
 
         start = i
-        head = text[i : i + 3].lower()
         matched = ""
-        for contraction in CONTRACTIONS:
-            if head.startswith(contraction):
-                matched = contraction
-                break
+        if ch == "'":
+            # ASCII-only case folding, so "'ſ" (long s) is not a contraction;
+            # str.lower() and regex (?i) disagree on such letters.
+            head = "".join(c.lower() if c.isascii() else "\0" for c in text[i : i + 3])
+            for contraction in CONTRACTIONS:
+                if head.startswith(contraction):
+                    matched = contraction
+                    break
 
         if matched:
             i += len(matched)

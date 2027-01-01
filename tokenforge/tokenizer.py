@@ -258,8 +258,12 @@ class ByteLevelBPE:
     ) -> List[List[int]]:
         """Encode many texts. The Rust core releases the GIL and uses every core."""
         core = self._rust_core()
-        if core is not None and not kwargs:
-            return core.encode_batch([self.normalize(t) for t in texts])
+        plain = self._allowed(kwargs.get("allowed_special", "none")) == []
+        if core is not None and plain and num_threads != 1:
+            batch = core.encode_batch([self.normalize(t) for t in texts])
+            bos = [self.eot_id] if kwargs.get("add_bos") else []
+            eos = [self.eot_id] if kwargs.get("add_eos") else []
+            return [bos + ids + eos for ids in batch] if bos or eos else batch
         if num_threads == 1 or len(texts) < 2:
             return [self.encode(t, **kwargs) for t in texts]
         with ThreadPoolExecutor(max_workers=num_threads) as pool:
