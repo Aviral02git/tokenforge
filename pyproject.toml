@@ -53,13 +53,14 @@ py-limited-api = "auto"
 [tool.ruff]
 line-length = 110
 target-version = "py39"
+extend-exclude = ["data", "rust"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501", "UP006", "UP007", "UP035", "UP045"]
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.10"
 files = ["tokenforge"]
 ignore_missing_imports = true
 warn_unused_ignores = false

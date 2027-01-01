@@ -9,3 +9,4 @@ dist/
 results/lm_work/
 rust/target/
 *.so
+.tiktoken-cache/

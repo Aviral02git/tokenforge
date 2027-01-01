@@ -4,7 +4,6 @@ from pathlib import Path
 from tokenforge import ByteLevelBPE
 from tokenforge.trainer import train
 
-
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = (ROOT / "data" / "train.txt").read_text(encoding="utf-8")
 SMALL_CORPUS = (

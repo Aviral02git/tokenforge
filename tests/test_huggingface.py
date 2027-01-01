@@ -26,9 +26,7 @@ class ExportFilesTest(unittest.TestCase):
             config = json.loads((out / "tokenizer_config.json").read_text(encoding="utf-8"))
         self.assertEqual(payload["model"]["type"], "BPE")
         self.assertEqual(len(payload["model"]["merges"]), tok.num_merges)
-        self.assertEqual(
-            len(payload["model"]["vocab"]) + len(payload["added_tokens"]), tok.vocab_size
-        )
+        self.assertEqual(len(payload["model"]["vocab"]) + len(payload["added_tokens"]), tok.vocab_size)
         self.assertEqual(config["eos_token"], "<|endoftext|>")
         self.assertIn("chat_template", config)
 

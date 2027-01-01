@@ -36,9 +36,9 @@ class RustParityTest(unittest.TestCase):
         # Python knows are drawn. Both paths stay lossless either way.
         rng = random.Random(0)
         codepoints = list(range(0x20, 0x3000)) + list(range(0x1F300, 0x1F700))
-        pool = [
-            chr(c) for c in codepoints if unicodedata.category(chr(c)) not in ("Cs", "Cn")
-        ] + list("\u200c\u200d\x1c\x85 \n\t'sSlLdD0123")
+        pool = [chr(c) for c in codepoints if unicodedata.category(chr(c)) not in ("Cs", "Cn")] + list(
+            "\u200c\u200d\x1c\x85 \n\t'sSlLdD0123"
+        )
         for _ in range(20000):
             text = "".join(rng.choice(pool) for _ in range(rng.randint(0, 15)))
             self.assertEqual(self.core.pretokenize(text), pretokenize(text), repr(text))

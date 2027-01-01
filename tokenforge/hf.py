@@ -36,7 +36,7 @@ CHAT_TEMPLATE = (
 )
 
 
-def tokenizer_json(tok: "ByteLevelBPE") -> Dict[str, Any]:
+def tokenizer_json(tok: ByteLevelBPE) -> Dict[str, Any]:
     """The ``tokenizer.json`` payload as a Python dict."""
     special = tok.special_tokens
     vocab: Dict[str, int] = {}
@@ -44,9 +44,7 @@ def tokenizer_json(tok: "ByteLevelBPE") -> Dict[str, Any]:
         if token_id in special.values():
             continue
         vocab[tok.token_str(token_id)] = token_id
-    merges: List[str] = [
-        f"{tok.token_str(a)} {tok.token_str(b)}" for a, b in tok._merges
-    ]
+    merges: List[str] = [f"{tok.token_str(a)} {tok.token_str(b)}" for a, b in tok._merges]
     added = [
         {
             "id": token_id,
@@ -105,14 +103,12 @@ def tokenizer_json(tok: "ByteLevelBPE") -> Dict[str, Any]:
     }
 
 
-def export(tok: "ByteLevelBPE", directory: Union[str, Path]) -> Path:
+def export(tok: ByteLevelBPE, directory: Union[str, Path]) -> Path:
     """Write ``tokenizer.json``, ``tokenizer_config.json`` and
     ``special_tokens_map.json`` into ``directory``."""
     out = Path(directory)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "tokenizer.json").write_text(
-        json.dumps(tokenizer_json(tok), ensure_ascii=False), encoding="utf-8"
-    )
+    (out / "tokenizer.json").write_text(json.dumps(tokenizer_json(tok), ensure_ascii=False), encoding="utf-8")
     special = tok.special_tokens
     eot = "<|endoftext|>" if "<|endoftext|>" in special else None
     pad = "<|pad|>" if "<|pad|>" in special else eot
@@ -126,9 +122,7 @@ def export(tok: "ByteLevelBPE", directory: Union[str, Path]) -> Path:
         "eos_token": eot,
         "unk_token": None,
         "pad_token": pad,
-        "additional_special_tokens": [
-            t for t in special if t not in (eot, pad)
-        ],
+        "additional_special_tokens": [t for t in special if t not in (eot, pad)],
     }
     if "<|im_start|>" in special and "<|im_end|>" in special:
         config["chat_template"] = CHAT_TEMPLATE

@@ -33,7 +33,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Dict, Iterable, List
+from typing import Dict, List
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS_DIR = ROOT / "data" / "corpus"
@@ -62,15 +62,58 @@ HEADER = re.compile(r"^\s*=+.*=+\s*$")
 # carries adult stories. The corpus is committed to a public repository, so
 # rows are dropped if their host or their opening text trips these markers.
 BLOCK_HOST = (
-    "porn", "sex", "xxx", "xvideo", "xvideos", "erotic", "adult", "18plus",
-    "kahani", "story", "stories", "hotbhabhi", "desisex", "bluefilm",
+    "porn",
+    "sex",
+    "xxx",
+    "xvideo",
+    "xvideos",
+    "erotic",
+    "adult",
+    "18plus",
+    "kahani",
+    "story",
+    "stories",
+    "hotbhabhi",
+    "desisex",
+    "bluefilm",
 )
 BLOCK_WORD = (
-    "chud", "chod", "lund", "laund", "randi", "raand", "bhosd", "bosd",
-    "gaand", "gandu", "chut", "choot", "chuchi", "chooch", "boob", "nanga",
-    "nangi", "nude", "porn", "xxx", "fuck", "bitch", "tits", "penis",
-    "vagina", "orgasm", "muth", "mutthi", "kamasutra", "sex story",
-    "bf story", "blue film", "kamuk", "vasna", "kamina", "harami",
+    "chud",
+    "chod",
+    "lund",
+    "laund",
+    "randi",
+    "raand",
+    "bhosd",
+    "bosd",
+    "gaand",
+    "gandu",
+    "chut",
+    "choot",
+    "chuchi",
+    "chooch",
+    "boob",
+    "nanga",
+    "nangi",
+    "nude",
+    "porn",
+    "xxx",
+    "fuck",
+    "bitch",
+    "tits",
+    "penis",
+    "vagina",
+    "orgasm",
+    "muth",
+    "mutthi",
+    "kamasutra",
+    "sex story",
+    "bf story",
+    "blue film",
+    "kamuk",
+    "vasna",
+    "kamina",
+    "harami",
 )
 MIN_ROW_CHARS = 400
 REQUEST_PAUSE = 0.5  # the dataset viewer answers 429 if pushed harder
@@ -119,8 +162,9 @@ def blocked(row: dict) -> bool:
     return any(marker in text for marker in BLOCK_WORD)
 
 
-def collect(config: str, wanted_bytes: int, seed: int, low: float, high: float,
-            rng: random.Random, stride: int = 0) -> tuple[str, List[str]]:
+def collect(
+    config: str, wanted_bytes: int, seed: int, low: float, high: float, rng: random.Random, stride: int = 0
+) -> tuple[str, List[str]]:
     """Pull rows until ``wanted_bytes`` of clean text are gathered.
 
     With ``stride`` set the offsets walk a fixed arithmetic sequence instead
@@ -163,26 +207,28 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def write_slice(code: str, config: str, train_bytes: int, eval_bytes: int,
-                record: Dict[str, object], eval_only: bool = False) -> None:
+def write_slice(
+    code: str,
+    config: str,
+    train_bytes: int,
+    eval_bytes: int,
+    record: Dict[str, object],
+    eval_only: bool = False,
+) -> None:
     rng = random.Random(f"tokenforge-{code}")
     if eval_only and (CORPUS_DIR / f"{code}.txt").exists():
         train_text = (CORPUS_DIR / f"{code}.txt").read_text(encoding="utf-8")
         train_titles = []
     else:
         train_text, train_titles = collect(config, train_bytes, 0, 0.0, TRAIN_FRACTION, rng)
-    eval_text, eval_titles = collect(
-        config, eval_bytes, 1, EVAL_START_FRACTION, 1.0, rng, stride=997
-    )
+    eval_text, eval_titles = collect(config, eval_bytes, 1, EVAL_START_FRACTION, 1.0, rng, stride=997)
 
     train_path = CORPUS_DIR / f"{code}.txt"
     eval_path = EVAL_DIR / f"{code}.txt"
     train_path.write_text(train_text + "\n", encoding="utf-8")
     eval_path.write_text(eval_text + "\n", encoding="utf-8")
     if train_titles:
-        (CORPUS_DIR / f"{code}.titles.txt").write_text(
-            "\n".join(train_titles) + "\n", encoding="utf-8"
-        )
+        (CORPUS_DIR / f"{code}.titles.txt").write_text("\n".join(train_titles) + "\n", encoding="utf-8")
     previous = record.get(code) or {}
     if eval_only and previous:
         train_rows = previous.get("train_rows", 0)
@@ -238,9 +284,7 @@ slice are in `data/corpus/<code>.titles.txt`.
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", help="one slice code, e.g. hi")
-    parser.add_argument(
-        "--eval-only", action="store_true", help="rebuild just the held-out slice"
-    )
+    parser.add_argument("--eval-only", action="store_true", help="rebuild just the held-out slice")
     args = parser.parse_args()
 
     CORPUS_DIR.mkdir(parents=True, exist_ok=True)

@@ -9,7 +9,7 @@ from tokenforge import Tokenizer
 
 tok = Tokenizer.from_pretrained()
 ids = tok.encode("yaar ye kaam ho gya, नमस्ते दुनिया")
-print(tok.decode(ids))          # yaar ye kaam ho gya, नमस्ते दुनिया
+print(tok.decode(ids))  # yaar ye kaam ho gya, नमस्ते दुनिया
 ```
 
 ## The numbers
@@ -63,8 +63,8 @@ pip install git+https://github.com/Aviral02git/tokenforge
 The trained model ships inside the package (`tokenforge/data/tokenforge-32k.json`, 32,768 tokens, 1.2 MB), so `Tokenizer.from_pretrained()` works with no download. It can also be loaded from a path or a URL:
 
 ```python
-Tokenizer.from_pretrained("tokenforge-32k")                      # bundled
-Tokenizer.from_pretrained("models/my-own.json")                  # trained by you
+Tokenizer.from_pretrained("tokenforge-32k")  # bundled
+Tokenizer.from_pretrained("models/my-own.json")  # trained by you
 Tokenizer.from_pretrained("https://example.com/tokenforge-32k.json")  # downloaded and cached
 ```
 

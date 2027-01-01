@@ -2,7 +2,6 @@ import unittest
 
 from tokenforge import ByteLevelBPE
 
-
 CORPUS = (
     "the quick brown fox jumps over the lazy dog. "
     "she sells sea shells by the sea shore. "

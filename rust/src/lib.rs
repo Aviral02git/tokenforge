@@ -23,7 +23,11 @@ const CACHE_LIMIT: usize = 1 << 18;
 fn is_letter(c: char) -> bool {
     matches!(
         get_general_category(c),
-        G::UppercaseLetter | G::LowercaseLetter | G::TitlecaseLetter | G::ModifierLetter | G::OtherLetter
+        G::UppercaseLetter
+            | G::LowercaseLetter
+            | G::TitlecaseLetter
+            | G::ModifierLetter
+            | G::OtherLetter
     )
 }
 
@@ -105,7 +109,11 @@ pub fn pretokenize(text: &str) -> Vec<(usize, usize)> {
         }
 
         let start = i;
-        let clen = if ch == '\'' { contraction_len(&chars, i) } else { 0 };
+        let clen = if ch == '\'' {
+            contraction_len(&chars, i)
+        } else {
+            0
+        };
         if clen > 0 {
             i += clen;
         } else if is_letter(ch) {
@@ -184,7 +192,11 @@ impl Bpe {
         out.extend_from_slice(&ids);
     }
 
-    pub fn encode_with_cache(&self, text: &str, cache: &mut FxHashMap<Box<str>, Vec<u32>>) -> Vec<u32> {
+    pub fn encode_with_cache(
+        &self,
+        text: &str,
+        cache: &mut FxHashMap<Box<str>, Vec<u32>>,
+    ) -> Vec<u32> {
         let mut out = Vec::with_capacity(text.len() / 4 + 1);
         for (s, e) in pretokenize(text) {
             let piece = &text[s..e];
@@ -206,7 +218,9 @@ impl Bpe {
     pub fn encode_batch(&self, texts: &[String]) -> Vec<Vec<u32>> {
         texts
             .par_iter()
-            .map_init(FxHashMap::default, |cache, t| self.encode_with_cache(t, cache))
+            .map_init(FxHashMap::default, |cache, t| {
+                self.encode_with_cache(t, cache)
+            })
             .collect()
     }
 }
@@ -219,7 +233,10 @@ pub struct Encoder {
 
 impl Encoder {
     pub fn new(merges: &[(u32, u32)]) -> Self {
-        Encoder { bpe: Bpe::new(merges), cache: Mutex::new(FxHashMap::default()) }
+        Encoder {
+            bpe: Bpe::new(merges),
+            cache: Mutex::new(FxHashMap::default()),
+        }
     }
 
     pub fn encode(&self, text: &str) -> Vec<u32> {
@@ -249,7 +266,9 @@ mod python {
     impl PyEncoder {
         #[new]
         fn new(merges: Vec<(u32, u32)>) -> Self {
-            PyEncoder { inner: Encoder::new(&merges) }
+            PyEncoder {
+                inner: Encoder::new(&merges),
+            }
         }
 
         /// Encode one (already normalised) string to ids. Releases the GIL.
@@ -267,7 +286,10 @@ mod python {
     #[pyfunction]
     #[pyo3(name = "pretokenize")]
     fn py_pretokenize(text: &str) -> Vec<&str> {
-        super::pretokenize(text).into_iter().map(|(s, e)| &text[s..e]).collect()
+        super::pretokenize(text)
+            .into_iter()
+            .map(|(s, e)| &text[s..e])
+            .collect()
     }
 
     #[pymodule]
@@ -289,7 +311,15 @@ mod tests {
 
     #[test]
     fn pieces_rebuild_text() {
-        for t in ["", "  ", "hello world", "a  b", "नमस्ते दुनिया", "trail \t ", "I'll 2026"] {
+        for t in [
+            "",
+            "  ",
+            "hello world",
+            "a  b",
+            "नमस्ते दुनिया",
+            "trail \t ",
+            "I'll 2026",
+        ] {
             assert_eq!(split(t).concat(), t);
         }
     }

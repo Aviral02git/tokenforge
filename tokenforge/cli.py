@@ -35,11 +35,7 @@ def _read_corpus(paths) -> str:
         path = Path(entry)
         if path.is_dir():
             files.extend(
-                sorted(
-                    child
-                    for child in path.glob("*.txt")
-                    if not child.name.endswith(".titles.txt")
-                )
+                sorted(child for child in path.glob("*.txt") if not child.name.endswith(".titles.txt"))
             )
         else:
             files.append(path)
@@ -125,8 +121,8 @@ def cmd_info(args) -> int:
     if meta:
         print(f"corpus bytes   {meta.get('corpus_bytes', 0):,}")
         print(f"unique pieces  {meta.get('unique_pieces', 0):,}")
-        before = meta.get("tokens_before_merges") or 0
-        after = meta.get("tokens_after_merges") or 0
+        before = int(meta.get("tokens_before_merges") or 0)  # type: ignore[call-overload]
+        after = int(meta.get("tokens_after_merges") or 0)  # type: ignore[call-overload]
         if before and after:
             print(f"tokens before  {before:,}")
             print(f"tokens after   {after:,}")
@@ -153,18 +149,26 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_train = sub.add_parser("train", help="learn a merge table from a corpus file")
     p_train.add_argument(
-        "--corpus", required=True, nargs="+",
+        "--corpus",
+        required=True,
+        nargs="+",
         help="UTF-8 text file(s) or a directory of .txt files to train on",
     )
     p_train.add_argument("--vocab-size", type=int, default=2000, help="total tokens, bytes included")
-    p_train.add_argument("--min-pair-count", type=int, default=2, help="stop when the best pair is rarer than this")
+    p_train.add_argument(
+        "--min-pair-count", type=int, default=2, help="stop when the best pair is rarer than this"
+    )
     p_train.add_argument("--out", required=True, help="where to write the merge table (JSON)")
     p_train.add_argument(
-        "--special-tokens", nargs="*", default=list(DEFAULT_SPECIAL_TOKENS),
+        "--special-tokens",
+        nargs="*",
+        default=list(DEFAULT_SPECIAL_TOKENS),
         help="special tokens to reserve at the end of the vocabulary",
     )
     p_train.add_argument(
-        "--normalization", default="NFC", choices=["NFC", "NFKC", "none"],
+        "--normalization",
+        default="NFC",
+        choices=["NFC", "NFKC", "none"],
         help="Unicode normalisation applied before training and encoding",
     )
     p_train.set_defaults(func=cmd_train)
@@ -176,7 +180,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_encode.add_argument("--show-tokens", action="store_true", help="print one token per line")
     p_encode.add_argument("--json", action="store_true", help="print ids as JSON")
     p_encode.add_argument(
-        "--allow-special", action="store_true",
+        "--allow-special",
+        action="store_true",
         help="turn special-token strings in the text into their ids",
     )
     p_encode.set_defaults(func=cmd_encode)

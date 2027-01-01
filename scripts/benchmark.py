@@ -86,7 +86,9 @@ def main() -> int:
 
     def add(engine: str, mode: str, seconds: float, same: Optional[bool]) -> None:
         rows.append((engine, mode, n_bytes / seconds / 1e6, same))
-        print(f"{engine:<28} {mode:<22} {n_bytes / seconds / 1e6:8.2f} MB/s  same ids: {same}", file=sys.stderr)
+        print(
+            f"{engine:<28} {mode:<22} {n_bytes / seconds / 1e6:8.2f} MB/s  same ids: {same}", file=sys.stderr
+        )
 
     # Pure Python: a fresh tokenizer per run measures the cold cache.
     def python_cold():
@@ -99,30 +101,60 @@ def main() -> int:
     cold_ids = python_cold()
     add("tokenforge (Python)", "cold cache", timed(python_cold, 1), cold_ids == reference)
     py_warm = [py.encode(d) for d in docs]
-    add("tokenforge (Python)", "warm cache", timed(lambda: [py.encode(d) for d in docs], args.repeat), py_warm == reference)
+    add(
+        "tokenforge (Python)",
+        "warm cache",
+        timed(lambda: [py.encode(d) for d in docs], args.repeat),
+        py_warm == reference,
+    )
 
     if HAVE_RUST:
         rs = Tokenizer.from_pretrained()
-        add("tokenforge (Rust)", "one by one", timed(lambda: [rs.encode(d) for d in docs], args.repeat),
-            [rs.encode(d) for d in docs] == reference)
-        add("tokenforge (Rust)", f"batch, {os.cpu_count()} threads", timed(lambda: rs.encode_batch(docs), args.repeat),
-            rs.encode_batch(docs) == reference)
+        add(
+            "tokenforge (Rust)",
+            "one by one",
+            timed(lambda: [rs.encode(d) for d in docs], args.repeat),
+            [rs.encode(d) for d in docs] == reference,
+        )
+        add(
+            "tokenforge (Rust)",
+            f"batch, {os.cpu_count()} threads",
+            timed(lambda: rs.encode_batch(docs), args.repeat),
+            rs.encode_batch(docs) == reference,
+        )
 
     enc = tiktoken_engine(tok)
     if enc is not None:
         same = [enc.encode_ordinary(d) for d in docs] == reference
-        add("tiktoken (same vocab)", "one by one", timed(lambda: [enc.encode_ordinary(d) for d in docs], args.repeat), same)
-        add("tiktoken (same vocab)", f"batch, {os.cpu_count()} threads",
-            timed(lambda: enc.encode_ordinary_batch(docs), args.repeat), same)
+        add(
+            "tiktoken (same vocab)",
+            "one by one",
+            timed(lambda: [enc.encode_ordinary(d) for d in docs], args.repeat),
+            same,
+        )
+        add(
+            "tiktoken (same vocab)",
+            f"batch, {os.cpu_count()} threads",
+            timed(lambda: enc.encode_ordinary_batch(docs), args.repeat),
+            same,
+        )
 
     with tempfile.TemporaryDirectory() as tmp:
         hf = hf_engine(tok, tmp)
         if hf is not None:
             same = [e.ids for e in hf.encode_batch(docs, add_special_tokens=False)] == reference
-            add("HF tokenizers (same vocab)", "one by one",
-                timed(lambda: [hf.encode(d, add_special_tokens=False) for d in docs], args.repeat), same)
-            add("HF tokenizers (same vocab)", f"batch, {os.cpu_count()} threads",
-                timed(lambda: hf.encode_batch(docs, add_special_tokens=False), args.repeat), same)
+            add(
+                "HF tokenizers (same vocab)",
+                "one by one",
+                timed(lambda: [hf.encode(d, add_special_tokens=False) for d in docs], args.repeat),
+                same,
+            )
+            add(
+                "HF tokenizers (same vocab)",
+                f"batch, {os.cpu_count()} threads",
+                timed(lambda: hf.encode_batch(docs, add_special_tokens=False), args.repeat),
+                same,
+            )
 
     lines = [
         "# Encoding throughput",

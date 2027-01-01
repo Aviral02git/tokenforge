@@ -2,7 +2,6 @@ import unittest
 
 from tokenforge.pretokenize import pretokenize
 
-
 SAMPLES = [
     "",
     "   ",
@@ -83,8 +82,17 @@ class SplitPatternParityTest(unittest.TestCase):
         pattern = regex.compile(SPLIT_PATTERN)
         root = Path(__file__).resolve().parent.parent
         texts = SAMPLES + [
-            "a\n b", "a\n\nb", "x \t y", "trail\t ", "I'll 'S", "\u200dx",
-            "a\u3000b", "a\x85b", "a\u2028b", "\u0301x", "12345678 3.14",
+            "a\n b",
+            "a\n\nb",
+            "x \t y",
+            "trail\t ",
+            "I'll 'S",
+            "\u200dx",
+            "a\u3000b",
+            "a\x85b",
+            "a\u2028b",
+            "\u0301x",
+            "12345678 3.14",
         ]
         texts += [p.read_text(encoding="utf-8") for p in sorted((root / "data" / "eval").glob("*.txt"))]
         for text in texts:

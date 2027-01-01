@@ -5,7 +5,6 @@ from pathlib import Path
 
 from tokenforge import ByteLevelBPE
 
-
 CORPUS = (
     "the tokenizer saves its merge table as json. "
     "नमस्ते दुनिया। यह पाठ सहेजा जाता है। "

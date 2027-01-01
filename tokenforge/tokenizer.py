@@ -62,6 +62,8 @@ Normalization = Optional[Literal["NFC", "NFKC", "NFD", "NFKD"]]
 SpecialSpec = Union[Literal["all", "none"], AbstractSet[str], Collection[str]]
 
 try:  # The Rust core is optional; everything works without it.
+    if os.environ.get("TOKENFORGE_NO_RUST"):
+        raise ImportError("disabled by TOKENFORGE_NO_RUST")
     from . import _core  # type: ignore[attr-defined]
 
     HAVE_RUST = True
@@ -116,7 +118,7 @@ class ByteLevelBPE:
         log: Optional[Callable[[str], None]] = None,
         special_tokens: Sequence[str] = DEFAULT_SPECIAL_TOKENS,
         normalization: Normalization = "NFC",
-    ) -> "ByteLevelBPE":
+    ) -> ByteLevelBPE:
         """Learn a vocabulary of exactly ``vocab_size`` ids, specials included."""
         special_tokens = list(dict.fromkeys(special_tokens))
         if normalization:
@@ -286,11 +288,8 @@ class ByteLevelBPE:
         Returns ``input_ids`` and ``attention_mask`` (1 for real tokens, 0
         for padding), in the layout a training loop expects.
         """
-        single = isinstance(texts, str)
-        batch = [texts] if single else list(texts)  # type: ignore[list-item]
-        ids = self.encode_batch(
-            batch, allowed_special=allowed_special, add_bos=add_bos, add_eos=add_eos
-        )
+        batch: List[str] = [texts] if isinstance(texts, str) else list(texts)
+        ids = self.encode_batch(batch, allowed_special=allowed_special, add_bos=add_bos, add_eos=add_eos)
         return self.pad(
             ids,
             padding=padding,
@@ -491,7 +490,7 @@ class ByteLevelBPE:
         return target
 
     @classmethod
-    def from_dict(cls, payload: Mapping[str, Any]) -> "ByteLevelBPE":
+    def from_dict(cls, payload: Mapping[str, Any]) -> ByteLevelBPE:
         if payload.get("format") != FORMAT:
             raise ValueError(f"not a {FORMAT} file: {payload.get('format')!r}")
         merges: List[Pair] = []
@@ -519,7 +518,7 @@ class ByteLevelBPE:
         return tokenizer
 
     @classmethod
-    def load(cls, path: Union[str, Path]) -> "ByteLevelBPE":
+    def load(cls, path: Union[str, Path]) -> ByteLevelBPE:
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
         return cls.from_dict(payload)
 
@@ -541,7 +540,7 @@ class ByteLevelBPE:
         cls,
         name: Optional[Union[str, Path]] = None,
         cache_dir: Optional[Union[str, Path]] = None,
-    ) -> "ByteLevelBPE":
+    ) -> ByteLevelBPE:
         """Load a released model, or one from a path or an ``http(s)`` URL.
 
         ``name`` may be:
@@ -561,7 +560,7 @@ class ByteLevelBPE:
         return cls.load(name)
 
     @classmethod
-    def from_files(cls, paths: Iterable[Union[str, Path]], **kwargs: Any) -> "ByteLevelBPE":
+    def from_files(cls, paths: Iterable[Union[str, Path]], **kwargs: Any) -> ByteLevelBPE:
         """Train on several UTF-8 text files at once."""
         corpus = "\n".join(Path(path).read_text(encoding="utf-8") for path in paths)
         return cls.train(corpus, **kwargs)
@@ -604,7 +603,7 @@ def _package_data(filename: str) -> Path:
     """Path of a model file shipped inside the installed package."""
     from importlib.resources import files
 
-    return Path(str(files("tokenforge").joinpath("data", filename)))
+    return Path(str(files("tokenforge").joinpath("data").joinpath(filename)))
 
 
 def _download(url: str, cache_dir: Optional[Union[str, Path]]) -> Path:
