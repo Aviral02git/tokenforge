@@ -1,4 +1,4 @@
-"""Command line interface: train, encode, decode, info."""
+"""Command line interface: train, encode, decode, info, export-hf."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from .tokenizer import ByteLevelBPE, DEFAULT_MODEL
+from .tokenizer import DEFAULT_MODEL, DEFAULT_SPECIAL_TOKENS, ByteLevelBPE
 
 
 def _load_model(args) -> ByteLevelBPE:
@@ -64,6 +64,8 @@ def cmd_train(args) -> int:
         vocab_size=args.vocab_size,
         min_pair_count=args.min_pair_count,
         log=lambda message: print(message, file=sys.stderr),
+        special_tokens=args.special_tokens,
+        normalization=None if args.normalization == "none" else args.normalization,
     )
     tokenizer.save(args.out)
     meta = tokenizer.meta
@@ -79,7 +81,7 @@ def cmd_train(args) -> int:
 def cmd_encode(args) -> int:
     tokenizer = _load_model(args)
     text = _read_text(args)
-    ids = tokenizer.encode(text)
+    ids = tokenizer.encode(text, allowed_special="all" if args.allow_special else "none")
     if args.json:
         print(json.dumps({"ids": ids, "count": len(ids)}))
         return 0
@@ -106,11 +108,20 @@ def cmd_decode(args) -> int:
     return 0
 
 
+def cmd_export_hf(args) -> int:
+    tokenizer = _load_model(args)
+    out = tokenizer.to_huggingface(args.out)
+    print(f"wrote Hugging Face tokenizer files to {out}", file=sys.stderr)
+    return 0
+
+
 def cmd_info(args) -> int:
     tokenizer = _load_model(args)
     meta = tokenizer.meta
     print(f"vocab size     {tokenizer.vocab_size:,}")
     print(f"merges         {tokenizer.num_merges:,}")
+    print(f"normalization  {tokenizer.normalization or 'none'}")
+    print(f"special tokens {tokenizer.special_tokens}")
     if meta:
         print(f"corpus bytes   {meta.get('corpus_bytes', 0):,}")
         print(f"unique pieces  {meta.get('unique_pieces', 0):,}")
@@ -121,7 +132,11 @@ def cmd_info(args) -> int:
             print(f"tokens after   {after:,}")
             print(f"compression    {before / after:.2f}x on the training corpus")
         print(f"train seconds  {meta.get('train_seconds', 0)}")
-    longest = sorted(range(256, tokenizer.vocab_size), key=lambda i: -len(tokenizer.token_bytes(i)))
+    specials = set(tokenizer.special_tokens.values())
+    longest = sorted(
+        (i for i in range(256, tokenizer.vocab_size) if i not in specials),
+        key=lambda i: -len(tokenizer.token_bytes(i)),
+    )
     print(f"\nlongest {args.top} tokens:")
     for token_id in longest[: args.top]:
         raw = tokenizer.token_bytes(token_id)
@@ -144,6 +159,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_train.add_argument("--vocab-size", type=int, default=2000, help="total tokens, bytes included")
     p_train.add_argument("--min-pair-count", type=int, default=2, help="stop when the best pair is rarer than this")
     p_train.add_argument("--out", required=True, help="where to write the merge table (JSON)")
+    p_train.add_argument(
+        "--special-tokens", nargs="*", default=list(DEFAULT_SPECIAL_TOKENS),
+        help="special tokens to reserve at the end of the vocabulary",
+    )
+    p_train.add_argument(
+        "--normalization", default="NFC", choices=["NFC", "NFKC", "none"],
+        help="Unicode normalisation applied before training and encoding",
+    )
     p_train.set_defaults(func=cmd_train)
 
     p_encode = sub.add_parser("encode", help="turn text into token ids")
@@ -152,6 +175,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_encode.add_argument("--text-file", help="file to encode")
     p_encode.add_argument("--show-tokens", action="store_true", help="print one token per line")
     p_encode.add_argument("--json", action="store_true", help="print ids as JSON")
+    p_encode.add_argument(
+        "--allow-special", action="store_true",
+        help="turn special-token strings in the text into their ids",
+    )
     p_encode.set_defaults(func=cmd_encode)
 
     p_decode = sub.add_parser("decode", help="turn token ids back into text")
@@ -159,6 +186,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_decode.add_argument("--ids", help="space or comma separated token ids")
     p_decode.add_argument("--ids-file", help="file of token ids")
     p_decode.set_defaults(func=cmd_decode)
+
+    p_hf = sub.add_parser("export-hf", help="write tokenizer.json for Hugging Face transformers")
+    p_hf.add_argument("--model", help="merge table saved by train (default: the bundled model)")
+    p_hf.add_argument("--out", required=True, help="directory to write tokenizer.json and configs into")
+    p_hf.set_defaults(func=cmd_export_hf)
 
     p_info = sub.add_parser("info", help="show what is inside a merge table")
     p_info.add_argument("--model", help="merge table saved by train (default: the bundled model)")
