@@ -3,6 +3,7 @@
 [![CI](https://github.com/Aviral02git/tokenforge/actions/workflows/ci.yml/badge.svg)](https://github.com/Aviral02git/tokenforge/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.9%E2%80%933.13-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
+[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-aviwork%2Ftokenforge--32k-yellow)](https://huggingface.co/aviwork/tokenforge-32k)
 
 A tokenizer for Indian languages, built from scratch: byte-level BPE with an Indic-aware pre-tokeniser, a Rust core as fast as OpenAI's `tiktoken`, and a Hugging Face export that gives identical ids.
 
