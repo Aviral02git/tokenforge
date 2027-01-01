@@ -4,213 +4,323 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tokenforge playground</title>
-<meta name="claude:search" content="An interactive tokenizer playground that compares how many tokens the same text costs in tokenforge, GPT-4o and GPT-4. Paste text or pick a sample in Hindi, Bengali, Tamil, Telugu, Marathi, Hinglish or English, and each tokenizer's tokens appear as coloured blocks with counts. A white page with indigo type and blocks in turmeric, pink, green and sky tints, like a token visualiser.">
+<meta name="claude:search" content="An interactive tokenizer playground that shows how many tokens the same text costs in tokenforge, GPT-4o and GPT-4. Type or pick a sample in Hindi, Bengali, Tamil, Telugu, Marathi, Hinglish or English to see a scoreboard of token counts, coloured token blocks with ids, and copyable code. A deep indigo header band over a white page, like a token visualiser or tokenizer comparison tool.">
+<meta name="description" content="Compare how many tokens your text costs in tokenforge, GPT-4o and GPT-4. Built for Hindi, Bengali, Tamil, Telugu, Marathi and Hinglish.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mukta@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mukta@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mukta@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mukta@5/800.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-bengali@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-tamil@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-telugu@5/400.css">
 <style>
-  :root {
-    color-scheme: light;
-    --neel: #22307a;
-    --neel-soft: #5a64a8;
-    --paper: #ffffff;
-    --rule: #dfe2f0;
-    --haldi: #f6d77a;
-    --kumkum: #f3a9bd;
-    --patta: #a9d8b8;
-    --aasmani: #a9cff2;
-    --lakh: #d9c2f0;
-    --font: "Mukta", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html { background: var(--paper); color: var(--neel); }
-  body { margin: 0; font-family: var(--font); font-size: 17px; line-height: 1.5; }
-  .page { max-width: 1040px; margin: 0 auto; padding: 24px 24px 80px; }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-  .mark { font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
-  .mark span { font-weight: 400; color: var(--neel-soft); }
-  header a { color: var(--neel); font-weight: 700; }
-  h1 { font-weight: 800; font-size: clamp(30px, 4.4vw, 48px); line-height: 1.05; letter-spacing: -0.02em; margin: 24px 0 8px; max-width: 24ch; }
-  .lede { max-width: 66ch; margin: 0 0 18px; color: var(--neel-soft); font-size: 19px; }
-  textarea {
-    width: 100%; min-height: 84px; resize: vertical; font: inherit; font-size: 20px; line-height: 1.55;
-    color: var(--neel); background: var(--paper); border: 2px solid var(--neel); border-radius: 4px; padding: 14px 16px;
-  }
-  textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--haldi); outline-offset: 2px; }
-  .samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 24px; }
-  .samples button {
-    font: inherit; font-size: 15px; font-weight: 700; color: var(--neel); background: var(--paper);
-    border: 1.5px solid var(--rule); border-radius: 999px; padding: 4px 14px; cursor: pointer;
-  }
-  .samples button[aria-pressed="true"] { border-color: var(--neel); background: var(--neel); color: var(--paper); }
-  .row { display: grid; grid-template-columns: 200px 1fr; gap: 20px; padding: 18px 0; border-top: 1px solid var(--rule); }
-  .row:last-of-type { border-bottom: 1px solid var(--rule); }
-  .who { font-weight: 700; font-size: 18px; line-height: 1.25; }
-  .who small { display: block; font-weight: 400; font-size: 14px; color: var(--neel-soft); margin-top: 2px; }
-  .count { font-weight: 800; font-size: 44px; line-height: 1; margin-top: 10px; font-variant-numeric: tabular-nums; }
-  .count-note { font-size: 14px; color: var(--neel-soft); }
-  .tokens { display: flex; flex-wrap: wrap; gap: 3px; align-content: flex-start; font-size: 19px; line-height: 1.35; }
-  .tok { padding: 1px 3px; border-radius: 3px; white-space: pre; }
-  .tok:nth-child(5n+1) { background: var(--haldi); }
-  .tok:nth-child(5n+2) { background: var(--aasmani); }
-  .tok:nth-child(5n+3) { background: var(--kumkum); }
-  .tok:nth-child(5n+4) { background: var(--patta); }
-  .tok:nth-child(5n+5) { background: var(--lakh); }
-  .tok.byte { font-size: 13px; font-family: ui-monospace, monospace; align-self: center; }
-  .status { font-size: 14px; color: var(--neel-soft); }
-  .verdict { font-size: 22px; font-weight: 700; margin: 28px 0 0; max-width: 60ch; }
-  footer { margin-top: 56px; font-size: 15px; color: var(--neel-soft); max-width: 70ch; }
-  footer a { color: var(--neel); }
-  @media (max-width: 680px) {
-    .row { grid-template-columns: 1fr; gap: 10px; }
-    .count { font-size: 34px; }
-  }
+:root{color-scheme:light dark;
+  --neel:#1f2b7a;--band-ink:#fff;--band-soft:#c9cff5;
+  --bg:light-dark(#ffffff,#0e1230);--ink:light-dark(#18205a,#e8eaff);--soft:light-dark(#5a62a0,#a9afe0);
+  --rule:light-dark(#e3e6f3,#262c5c);--panel:light-dark(#ffffff,#151a40);
+  --haldi:light-dark(#f6d77a,#8a6d14);--aasmani:light-dark(#a9cff2,#24568a);--kumkum:light-dark(#f3a9bd,#8c2c4a);
+  --patta:light-dark(#a9d8b8,#25684a);--lakh:light-dark(#d9c2f0,#5b3a86);--accent:#f6b93b;
+  --font:"Mukta","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--font);overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+button,textarea{font:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="page">
-  <header>
-    <div class="mark">tokenforge <span>playground</span></div>
-    <a href="https://github.com/Aviral02git/tokenforge">Source on GitHub</a>
-  </header>
 
-  <h1>The same sentence costs less in tokenforge</h1>
-  <p class="lede">Type or paste anything. Each coloured block is one token. Fewer tokens means a model reads more of your text in the same context window and at the same cost. Everything runs in your browser.</p>
-
-  <label for="input" class="status">Your text</label>
-  <textarea id="input" spellcheck="false"></textarea>
-  <div class="samples" role="group" aria-label="Sample sentences"></div>
-
-  <section aria-live="polite">
-    <div class="row" id="row-tf">
-      <div><div class="who">tokenforge<small>32,768 tokens, this project</small></div><div class="count" data-count>–</div><div class="count-note" data-note></div></div>
-      <div class="tokens" data-tokens></div>
+<style>
+.band{background:var(--neel);color:var(--band-ink);padding:18px 0 34px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:21px;letter-spacing:-.01em;text-decoration:none}
+.logo b{color:var(--accent);font-weight:800}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.links a{color:var(--band-soft);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:8px}
+.links a:hover{color:#fff;background:rgba(255,255,255,.08)}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:30px 0 8px;max-width:22ch}
+.sub{color:var(--band-soft);max-width:64ch;margin:0 0 22px;font-size:18px}
+.input{background:#fff;border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(5,10,50,.35)}
+textarea{display:block;width:100%;min-height:96px;resize:vertical;border:0;border-radius:10px;padding:12px 14px;font-size:20px;line-height:1.55;color:#18205a;background:#fff}
+textarea:focus-visible{outline:none}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 8px 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1.5px solid #dfe3f5;background:#fff;color:#1f2b7a;font-weight:600;font-size:15px;border-radius:999px;padding:5px 13px;min-height:36px;cursor:pointer}
+.chips button[aria-pressed=true]{background:#1f2b7a;border-color:#1f2b7a;color:#fff}
+.meta{color:#5a62a0;font-size:14px;display:flex;gap:12px;align-items:center}
+.ghost{border:0;background:none;color:#5a62a0;font-weight:600;cursor:pointer;padding:6px 8px;border-radius:6px;min-height:36px}
+.ghost:hover{background:#eef0fa}
+.sr{position:absolute;left:-9999px}
+</style>
+<header class="band">
+  <div class="wrap">
+    <nav class="nav" aria-label="Project links">
+      <a class="logo" href="https://github.com/Aviral02git/tokenforge">token<b>forge</b></a>
+      <div class="links">
+        <a href="https://github.com/Aviral02git/tokenforge">GitHub</a>
+        <a href="https://huggingface.co/aviwork/tokenforge-32k">Hugging Face</a>
+        <a href="https://github.com/Aviral02git/tokenforge/blob/main/docs/REPORT.md">Report</a>
+        <a href="https://github.com/Aviral02git/tokenforge/blob/main/results/eval_report.md">Evaluation</a>
+      </div>
+    </nav>
+    <h1>See what your text costs in tokens</h1>
+    <p class="sub">A language model reads tokens, not letters. Fewer tokens means more of your text fits in the context window, and every call costs less. Compare tokenforge with GPT-4o and GPT-4, live, in your browser.</p>
+    <div class="input">
+      <label for="input" class="sr">Text to tokenize</label>
+      <textarea id="input" spellcheck="false" placeholder="Type or paste text in any language"></textarea>
+      <div class="bar">
+        <div class="chips" role="group" aria-label="Sample sentences" id="samples"></div>
+        <div class="meta"><span id="textmeta"></span><button class="ghost" id="clear" type="button">Clear</button></div>
+      </div>
     </div>
-    <div class="row" id="row-o200k">
-      <div><div class="who">GPT-4o<small>o200k_base, 200,019 tokens</small></div><div class="count" data-count>–</div><div class="count-note" data-note></div></div>
-      <div class="tokens" data-tokens><span class="status">Loading from jsDelivr…</span></div>
-    </div>
-    <div class="row" id="row-cl100k">
-      <div><div class="who">GPT-4<small>cl100k_base, 100,277 tokens</small></div><div class="count" data-count>–</div><div class="count-note" data-note></div></div>
-      <div class="tokens" data-tokens><span class="status">Loading from jsDelivr…</span></div>
-    </div>
-  </section>
-  <p class="verdict" id="verdict"></p>
+  </div>
+</header>
 
-  <footer>
-    Blocks shown as hex are pieces of a character: that tokenizer had no token for the whole letter, so it spent raw UTF-8 bytes on it. tokenforge is byte-level BPE trained on 24.7 MB of English, Hindi, Bengali, Tamil, Telugu, Marathi and Hinglish, with a pre-tokeniser that keeps vowel signs and zero-width joiners attached to their letters. It has not been trained on Gujarati, Kannada, Malayalam, Punjabi, Odia or Urdu, and falls back to bytes there. <a href="https://github.com/Aviral02git/tokenforge#the-numbers">See the full evaluation</a>.
-  </footer>
-</div>
+<style>
+section{padding:34px 0}
+h2{font-size:24px;line-height:1.2;margin:0 0 4px;font-weight:800}
+.lead{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.score{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:170px minmax(0,1fr) 120px;gap:14px;align-items:center}
+.sname{font-weight:600;line-height:1.2}.sname small{display:block;color:var(--soft);font-weight:400;font-size:14px}
+.track{height:34px;background:color-mix(in srgb,var(--rule) 60%,transparent);border-radius:8px;overflow:hidden}
+.fill{height:100%;border-radius:8px;background:var(--soft);width:0;transition:width .35s ease}
+.srow.tf .fill{background:var(--accent)}
+.snum{text-align:right;font-variant-numeric:tabular-nums}
+.snum b{font-size:26px;font-weight:800;display:block;line-height:1}
+.snum span{font-size:13px;color:var(--soft)}
+.verdict{margin:18px 0 0;font-size:20px;font-weight:600;max-width:70ch}
+.verdict mark{background:none;color:inherit;border-bottom:3px solid var(--accent)}
+@media(max-width:640px){.srow{grid-template-columns:1fr 100px}.track{grid-column:1/-1;grid-row:2}}
+</style>
+<section aria-labelledby="score-h">
+  <div class="wrap">
+    <h2 id="score-h">Scoreboard</h2>
+    <p class="lead">Tokens needed for your text. Shorter bar, cheaper text.</p>
+    <div class="score" id="score">
+      <div class="srow tf" data-k="tf"><div class="sname">tokenforge<small>32,768 tokens</small></div><div class="track"><div class="fill"></div></div><div class="snum"><b>–</b><span></span></div></div>
+      <div class="srow" data-k="o200k"><div class="sname">GPT-4o<small>o200k_base, 200,019 tokens</small></div><div class="track"><div class="fill"></div></div><div class="snum"><b>–</b><span>loading</span></div></div>
+      <div class="srow" data-k="cl100k"><div class="sname">GPT-4<small>cl100k_base, 100,277 tokens</small></div><div class="track"><div class="fill"></div></div><div class="snum"><b>–</b><span>loading</span></div></div>
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+  </div>
+</section>
+
+<style>
+.explorer{border-top:1px solid var(--rule)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--ink);font-weight:600;font-size:15px;padding:7px 14px;border-radius:7px;cursor:pointer;min-height:38px}
+.seg button[aria-selected=true]{background:var(--neel);color:#fff}
+.right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);cursor:pointer;min-height:38px}
+.toggle input{width:18px;height:18px;accent-color:var(--neel)}
+.btn{border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);font-weight:600;font-size:15px;padding:7px 14px;border-radius:9px;cursor:pointer;min-height:38px}
+.btn:hover{border-color:var(--soft)}
+.stats{display:flex;gap:22px;flex-wrap:wrap;color:var(--soft);font-size:15px;margin-bottom:12px}
+.stats b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.tokens{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start;font-size:20px;line-height:1.4;min-height:60px;padding:14px;border:1.5px solid var(--rule);border-radius:12px;background:var(--panel)}
+.tok{display:inline-flex;flex-direction:column;align-items:center;padding:1px 4px;border-radius:4px;white-space:pre;color:var(--ink);cursor:default}
+.tok i{font-style:normal;font-size:11px;line-height:1.2;opacity:.75;font-variant-numeric:tabular-nums;display:none}
+.ids .tok i{display:block}
+.tok:nth-child(5n+1){background:var(--haldi)}.tok:nth-child(5n+2){background:var(--aasmani)}.tok:nth-child(5n+3){background:var(--kumkum)}.tok:nth-child(5n+4){background:var(--patta)}.tok:nth-child(5n+5){background:var(--lakh)}
+.tok.byte{font-size:13px;font-family:ui-monospace,Menlo,monospace;justify-content:center}
+.empty{color:var(--soft);font-size:16px}
+.note{color:var(--soft);font-size:14px;margin:10px 0 0;max-width:80ch}
+</style>
+<section class="explorer" aria-labelledby="ex-h">
+  <div class="wrap">
+    <h2 id="ex-h">Token explorer</h2>
+    <p class="lead">Each block is one token. Hover a block for its id and size.</p>
+    <div class="tools">
+      <div class="seg" role="tablist" aria-label="Tokenizer" id="tabs">
+        <button role="tab" aria-selected="true" data-k="tf">tokenforge</button>
+        <button role="tab" aria-selected="false" data-k="o200k">GPT-4o</button>
+        <button role="tab" aria-selected="false" data-k="cl100k">GPT-4</button>
+      </div>
+      <div class="right">
+        <label class="toggle"><input type="checkbox" id="showids"> Show ids</label>
+        <button class="btn" id="copyids" type="button">Copy ids</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tokens" id="tokens" aria-live="polite"></div>
+    <p class="note">Blocks shown in hex are pieces of one character: that tokenizer had no token for the whole letter and spent raw UTF-8 bytes on it. tokenforge normalises text to NFC first, so a nukta can appear as its own mark.</p>
+  </div>
+</section>
+
+<style>
+.use{border-top:1px solid var(--rule)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.code{border:1.5px solid var(--rule);border-radius:12px;background:var(--panel);overflow:hidden}
+.code header{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 14px;border-bottom:1px solid var(--rule);font-weight:600;font-size:15px}
+pre{margin:0;padding:14px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,monospace}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:24px}
+.fact b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.fact span{color:var(--soft);font-size:15px}
+footer{border-top:1px solid var(--rule);padding:22px 0 40px;color:var(--soft);font-size:15px}
+footer p{max-width:80ch;margin:0 0 8px}
+</style>
+<section class="use" aria-labelledby="use-h">
+  <div class="wrap">
+    <h2 id="use-h">Use it</h2>
+    <p class="lead">Same ids everywhere: the Python package, the Rust core, Hugging Face and this page.</p>
+    <div class="cols">
+      <div class="code"><header>Python<button class="btn" type="button" data-copy="c1">Copy</button></header><pre id="c1">pip install git+https://github.com/Aviral02git/tokenforge
+
+from tokenforge import Tokenizer
+tok = Tokenizer.from_pretrained()
+ids = tok.encode("नमस्ते दुनिया")</pre></div>
+      <div class="code"><header>Hugging Face transformers<button class="btn" type="button" data-copy="c2">Copy</button></header><pre id="c2">from transformers import AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained(
+    "aviwork/tokenforge-32k")
+ids = tok("नमस्ते दुनिया")["input_ids"]</pre></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>1.33–1.65x</b><span>tokens vs English for the same meaning on FLORES-200 (GPT-4o: 1.57–1.98x)</span></div>
+      <div class="fact"><b>−10%</b><span>bits per byte for a small GPT, against GPT-2-style BPE at equal compute</span></div>
+      <div class="fact"><b>2x</b><span>encoding speed of tiktoken on the same vocabulary, with the Rust core</span></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <p>tokenforge is byte-level BPE trained on 24.7 MB of English, Hindi, Bengali, Tamil, Telugu, Marathi and Hinglish, with a pre-tokeniser that keeps vowel signs and zero-width joiners attached to their letters. It is not trained on Gujarati, Kannada, Malayalam, Punjabi, Odia or Urdu, and falls back to bytes there.</p>
+    <p>GPT-4o and GPT-4 vocabularies load from jsDelivr through js-tiktoken. Nothing you type leaves your browser. MIT licensed.</p>
+  </div>
+</footer>
 
 <script>
 __TOKENFORGE_JS__
 </script>
 <script id="model" type="application/json">__MODEL__</script>
 <script type="module">
-  const SAMPLES = {
-    "Hindi": "भारत की राजधानी नई दिल्ली है, और यहाँ की आबादी तीन करोड़ से ज़्यादा है।",
-    "Bengali": "কলকাতা পশ্চিমবঙ্গের রাজধানী এবং ভারতের অন্যতম প্রাচীন শহর।",
-    "Tamil": "சென்னை தமிழ்நாட்டின் தலைநகரம் மற்றும் ஒரு முக்கிய துறைமுக நகரம்.",
-    "Telugu": "హైదరాబాద్ తెలంగాణ రాష్ట్ర రాజధాని మరియు సాంకేతిక కేంద్రం.",
-    "Marathi": "मुंबई ही महाराष्ट्राची राजधानी आहे आणि भारताची आर्थिक राजधानी मानली जाते.",
-    "Hinglish": "yaar kal meeting 10 baje hai, tu time pe aa jana warna boss gussa ho jayega",
-    "English": "Tokenizers decide how much text fits into a model's context window.",
-  };
+{
+const SAMPLES = {
+  Hindi: "भारत की राजधानी नई दिल्ली है, और यहाँ की आबादी तीन करोड़ से ज़्यादा है।",
+  Bengali: "কলকাতা পশ্চিমবঙ্গের রাজধানী এবং ভারতের অন্যতম প্রাচীন শহর।",
+  Tamil: "சென்னை தமிழ்நாட்டின் தலைநகரம் மற்றும் ஒரு முக்கிய துறைமுக நகரம்.",
+  Telugu: "హైదరాబాద్ తెలంగాణ రాష్ట్ర రాజధాని మరియు సాంకేతిక కేంద్రం.",
+  Marathi: "मुंबई ही महाराष्ट्राची राजधानी आहे आणि भारताची आर्थिक राजधानी मानली जाते.",
+  Hinglish: "yaar kal meeting 10 baje hai, tu time pe aa jana warna boss gussa ho jayega",
+  English: "Tokenizers decide how much text fits into a model's context window.",
+};
+const $ = (id) => document.getElementById(id);
+const input = $("input"), samples = $("samples");
+const enc = new TextEncoder(), dec = new TextDecoder("utf-8", { fatal: true });
+const tf = new TokenForge.Tokenizer(JSON.parse($("model").textContent));
+const engines = { tf: { ids: (t) => tf.encode(t), bytes: (i) => tf.tokenBytes(i) } };
+let active = "tf", results = {};
 
-  const input = document.getElementById("input");
-  const samples = document.querySelector(".samples");
-  const model = JSON.parse(document.getElementById("model").textContent);
-  const tf = new TokenForge.Tokenizer(model);
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let o200k = null, cl100k = null;
+for (const [name, text] of Object.entries(SAMPLES)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = name; b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => { input.value = text; mark(b); render(); });
+  samples.appendChild(b);
+}
+function mark(on) { for (const b of samples.children) b.setAttribute("aria-pressed", String(b === on)); }
+const hex = (bytes) => Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join(" ");
 
-  for (const [name, text] of Object.entries(SAMPLES)) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = name;
-    b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", () => { input.value = text; render(); mark(b); });
-    samples.appendChild(b);
+function run(key, text) {
+  const e = engines[key];
+  if (!e) return null;
+  const ids = e.ids(text);
+  return { ids, pieces: ids.map((id) => {
+    const bytes = e.bytes(id);
+    try { return { id, text: dec.decode(bytes), n: bytes.length, byte: false }; }
+    catch { return { id, text: hex(bytes), n: bytes.length, byte: true }; }
+  }) };
+}
+
+function render() {
+  const text = input.value;
+  const nBytes = enc.encode(text).length;
+  $("textmeta").textContent = `${Array.from(text).length.toLocaleString()} characters, ${nBytes.toLocaleString()} bytes`;
+  results = {};
+  for (const k of ["tf", "o200k", "cl100k"]) results[k] = run(k, text);
+  const counts = Object.values(results).filter(Boolean).map((r) => r.ids.length);
+  const max = Math.max(1, ...counts);
+  for (const row of $("score").children) {
+    const r = results[row.dataset.k];
+    if (!r) continue;
+    const n = r.ids.length;
+    row.querySelector(".fill").style.width = `${(100 * n) / max}%`;
+    row.querySelector("b").textContent = n.toLocaleString();
+    row.querySelector("span").textContent = n ? `${(nBytes / n).toFixed(2)} bytes/token` : "";
   }
-  function mark(active) {
-    for (const b of samples.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === active));
-  }
+  const v = $("verdict"), t = results.tf ? results.tf.ids.length : 0;
+  if (!text.trim()) v.textContent = "Type something above, or pick a sample.";
+  else if (results.o200k && results.cl100k) {
+    const say = (n) => n > t ? `<mark>${Math.round(100 * (1 - t / n))}% fewer</mark> tokens than` : n < t ? `${Math.round(100 * (t / n - 1))}% more tokens than` : "as many tokens as";
+    v.innerHTML = `tokenforge needs ${say(results.cl100k.ids.length)} GPT-4 and ${say(results.o200k.ids.length)} GPT-4o for this text.`;
+  } else v.textContent = "";
+  renderTokens();
+}
 
-  function chip(text, isByte) {
+function renderTokens() {
+  const box = $("tokens"), r = results[active];
+  if (!r) { box.innerHTML = '<span class="empty">This vocabulary is still loading, or could not load from jsDelivr.</span>'; $("stats").replaceChildren(); return; }
+  if (!r.ids.length) { box.innerHTML = '<span class="empty">No tokens yet.</span>'; $("stats").replaceChildren(); return; }
+  const frag = document.createDocumentFragment();
+  for (const p of r.pieces.slice(0, 2000)) {
     const s = document.createElement("span");
-    s.className = isByte ? "tok byte" : "tok";
-    s.textContent = text;
-    return s;
+    s.className = p.byte ? "tok byte" : "tok";
+    s.title = `id ${p.id}, ${p.n} byte${p.n === 1 ? "" : "s"}`;
+    s.append(p.text);
+    const i = document.createElement("i"); i.textContent = p.id; s.append(i);
+    frag.append(s);
   }
-  const hex = (bytes) => Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join(" ");
+  box.replaceChildren(frag);
+  if (r.pieces.length > 2000) box.append(Object.assign(document.createElement("span"), { className: "empty", textContent: ` … ${r.pieces.length - 2000} more` }));
+  const chars = Array.from(input.value).length, bytes = enc.encode(input.value).length, n = r.ids.length;
+  $("stats").innerHTML = `<span><b>${n.toLocaleString()}</b> tokens</span><span><b>${(chars / n).toFixed(2)}</b> characters per token</span><span><b>${(bytes / n).toFixed(2)}</b> bytes per token</span><span><b>${r.pieces.filter((p) => p.byte).length}</b> byte fragments</span>`;
+}
 
-  // Render token pieces from raw bytes, so a token that is only part of a
-  // character shows as its bytes instead of a replacement character.
-  function piecesFromBytes(byteList) {
-    return byteList.map((bytes) => {
-      try { return [decoder.decode(bytes), false]; } catch { return [hex(bytes), true]; }
-    });
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  active = b.dataset.k;
+  for (const x of $("tabs").children) x.setAttribute("aria-selected", String(x === b));
+  renderTokens();
+});
+$("tabs").addEventListener("keydown", (e) => {
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const tabs = [...$("tabs").children], i = tabs.findIndex((x) => x.dataset.k === active);
+  const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+  next.focus(); next.click();
+});
+$("showids").addEventListener("change", (e) => $("tokens").classList.toggle("ids", e.target.checked));
+async function copy(text, btn) {
+  const old = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+  catch { btn.textContent = "Select and copy"; }
+  setTimeout(() => (btn.textContent = old), 1400);
+}
+$("copyids").addEventListener("click", (e) => { if (results[active]) copy(JSON.stringify(results[active].ids), e.currentTarget); });
+for (const b of document.querySelectorAll("[data-copy]")) b.addEventListener("click", () => copy($(b.dataset.copy).textContent, b));
+$("clear").addEventListener("click", () => { input.value = ""; mark(null); render(); input.focus(); });
+input.addEventListener("input", () => { mark(null); render(); });
+
+input.value = SAMPLES.Hindi; mark(samples.firstChild); render();
+
+try {
+  const base = "https://cdn.jsdelivr.net/npm/js-tiktoken@1.0.21";
+  const [{ Tiktoken }, r4o, r4] = await Promise.all([
+    import(`${base}/lite/+esm`), import(`${base}/ranks/o200k_base/+esm`), import(`${base}/ranks/cl100k_base/+esm`),
+  ]);
+  for (const [k, ranks] of [["o200k", r4o.default], ["cl100k", r4.default]]) {
+    const e = new Tiktoken(ranks);
+    engines[k] = { ids: (t) => e.encode(t), bytes: (i) => e.textMap.get(i) ?? enc.encode(e.decode([i])) };
   }
-
-  function fill(rowId, pieces, bytesTotal) {
-    const row = document.getElementById(rowId);
-    const box = row.querySelector("[data-tokens]");
-    box.replaceChildren(...pieces.slice(0, 1500).map(([t, isByte]) => chip(t, isByte)));
-    if (pieces.length > 1500) box.appendChild(chip(`… ${pieces.length - 1500} more`, false));
-    row.querySelector("[data-count]").textContent = pieces.length.toLocaleString();
-    row.querySelector("[data-note]").textContent = pieces.length
-      ? `${(bytesTotal / pieces.length).toFixed(2)} bytes per token` : "";
-    return pieces.length;
-  }
-
-  function tiktokenPieces(enc, text) {
-    const ids = enc.encode(text);
-    // js-tiktoken keeps the byte string of every rank in textMap.
-    return piecesFromBytes(ids.map((id) => enc.textMap.get(id) ?? new TextEncoder().encode(enc.decode([id]))));
-  }
-
-  function render() {
-    const text = input.value;
-    const normalized = text.normalize("NFC");
-    const bytesTotal = new TextEncoder().encode(text).length;
-    const ids = tf.encode(text);
-    const nTf = fill("row-tf", piecesFromBytes(ids.map((i) => tf.tokenBytes(i))), new TextEncoder().encode(normalized).length);
-    let n4o = null, n4 = null;
-    if (o200k) n4o = fill("row-o200k", tiktokenPieces(o200k, text), bytesTotal);
-    if (cl100k) n4 = fill("row-cl100k", tiktokenPieces(cl100k, text), bytesTotal);
-    const verdict = document.getElementById("verdict");
-    if (!text.trim()) { verdict.textContent = "Type something above to compare."; return; }
-    if (n4 && n4o) {
-      const vs = (n) => n > nTf ? `${Math.round(100 * (1 - nTf / n))}% fewer tokens than` : n < nTf ? `${Math.round(100 * (nTf / n - 1))}% more tokens than` : "as many tokens as";
-      verdict.textContent = `tokenforge needs ${vs(n4)} GPT-4 and ${vs(n4o)} GPT-4o for this text.`;
-    } else {
-      verdict.textContent = "";
-    }
-  }
-
-  input.addEventListener("input", () => { mark(null); render(); });
-  input.value = SAMPLES.Hindi;
-  mark(samples.querySelector("button"));
   render();
-
-  try {
-    const { Tiktoken } = await import("https://cdn.jsdelivr.net/npm/js-tiktoken@1.0.21/lite/+esm");
-    const [r4o, r4] = await Promise.all([
-      import("https://cdn.jsdelivr.net/npm/js-tiktoken@1.0.21/ranks/o200k_base/+esm"),
-      import("https://cdn.jsdelivr.net/npm/js-tiktoken@1.0.21/ranks/cl100k_base/+esm"),
-    ]);
-    o200k = new Tiktoken(r4o.default);
-    cl100k = new Tiktoken(r4.default);
-    render();
-  } catch (err) {
-    for (const id of ["row-o200k", "row-cl100k"]) {
-      document.querySelector(`#${id} [data-tokens]`).innerHTML =
-        '<span class="status">Could not load the OpenAI vocabularies from jsDelivr. Check your connection and reload the page.</span>';
-    }
-  }
+} catch {
+  for (const k of ["o200k", "cl100k"]) document.querySelector(`[data-k="${k}"] .snum span`).textContent = "could not load";
+  $("verdict").textContent = "GPT-4o and GPT-4 could not load from jsDelivr. Check the connection and reload.";
+}
+}
 </script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
