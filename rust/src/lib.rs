@@ -225,17 +225,26 @@ impl Bpe {
     }
 }
 
-/// Thread-safe wrapper with a shared cache for single-text encoding.
+type Cache = FxHashMap<Box<str>, Vec<u32>>;
+
+/// Thread-safe encoder. Single-text calls share one cache; batch calls give
+/// every rayon worker its own cache that lives as long as the encoder, so
+/// repeated batches stay warm and workers never contend for a lock.
 pub struct Encoder {
     bpe: Bpe,
-    cache: Mutex<FxHashMap<Box<str>, Vec<u32>>>,
+    cache: Mutex<Cache>,
+    worker_caches: Vec<Mutex<Cache>>,
 }
 
 impl Encoder {
     pub fn new(merges: &[(u32, u32)]) -> Self {
+        let workers = rayon::current_num_threads().max(1);
         Encoder {
             bpe: Bpe::new(merges),
             cache: Mutex::new(FxHashMap::default()),
+            worker_caches: (0..workers)
+                .map(|_| Mutex::new(FxHashMap::default()))
+                .collect(),
         }
     }
 
@@ -248,7 +257,16 @@ impl Encoder {
     }
 
     pub fn encode_batch(&self, texts: &[String]) -> Vec<Vec<u32>> {
-        self.bpe.encode_batch(texts)
+        texts
+            .par_iter()
+            .map(|t| {
+                let slot = rayon::current_thread_index().and_then(|i| self.worker_caches.get(i));
+                match slot.map(|m| m.try_lock()) {
+                    Some(Ok(mut cache)) => self.bpe.encode_with_cache(t, &mut cache),
+                    _ => self.bpe.encode_with_cache(t, &mut FxHashMap::default()),
+                }
+            })
+            .collect()
     }
 }
 
