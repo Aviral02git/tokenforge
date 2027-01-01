@@ -11,7 +11,7 @@ name = "_core"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-pyo3 = { version = "0.23", features = ["extension-module", "abi3-py39"], optional = true }
+pyo3 = { version = "0.23", features = ["extension-module", "abi3-py310"], optional = true }
 rayon = "1.10"
 rustc-hash = "2"
 unicode-general-category = "1"

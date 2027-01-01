@@ -28,7 +28,7 @@ retrained. Version 1 files still load.
   at equal compute, scored in bits per byte.
 - **Browser playground** (`docs/index.html`) with a JavaScript encoder checked
   id-for-id against Python, a Gradio Space demo, a Hub upload script.
-- CI on Linux, macOS and Windows, Python 3.9 to 3.13, with and without the Rust
+- CI on Linux, macOS and Windows, Python 3.10 to 3.14, with and without the Rust
   core; ruff, mypy, clippy; property-based tests with Hypothesis; release
   workflow building abi3 wheels.
 

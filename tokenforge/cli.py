@@ -204,7 +204,24 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _utf8_streams() -> None:
+    """Read and write UTF-8 whatever the console's code page.
+
+    On Windows the default console encoding is a legacy code page such as
+    cp1252, which cannot print Devanagari, Bengali or Tamil and would crash
+    ``decode`` and ``info``.
+    """
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):  # pragma: no cover - detached or odd streams
+                pass
+
+
 def main(argv=None) -> int:
+    _utf8_streams()
     args = build_parser().parse_args(argv)
     return args.func(args)
 

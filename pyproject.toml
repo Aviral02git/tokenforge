@@ -7,7 +7,7 @@ name = "tokenforge"
 version = "0.3.0"
 description = "A byte-level BPE tokenizer built for Indian languages: Hindi, Bengali, Tamil, Telugu, Marathi, Hinglish."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "Aviral Mishra" }]
 keywords = ["bpe", "tokenizer", "nlp", "byte-pair-encoding", "indic", "hindi", "llm"]
@@ -52,12 +52,12 @@ py-limited-api = "auto"
 
 [tool.ruff]
 line-length = 110
-target-version = "py39"
+target-version = "py310"
 extend-exclude = ["data", "rust"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
-ignore = ["E501", "UP006", "UP007", "UP035", "UP045"]
+ignore = ["E501", "UP006", "UP007", "UP035", "UP045", "B905"]  # B905: pair zips like zip(ids, ids[1:]) are unequal on purpose
 
 [tool.mypy]
 python_version = "3.10"

@@ -1,7 +1,7 @@
 # tokenforge
 
 [![CI](https://github.com/Aviral02git/tokenforge/actions/workflows/ci.yml/badge.svg)](https://github.com/Aviral02git/tokenforge/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.9%E2%80%933.13-blue)
+![Python](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-aviwork%2Ftokenforge--32k-yellow)](https://huggingface.co/aviwork/tokenforge-32k)
 
@@ -157,7 +157,7 @@ pytest                                      # 65 tests; TOKENFORGE_NO_RUST=1 for
 ## Engineering
 
 - **Tests**: 65 tests and 97 subtests: round trips on every script, emoji ZWJ sequences, whitespace edge cases; property-based tests with Hypothesis (`decode(encode(x)) == NFC(x)` for any string, pieces always concatenate back); parity of the regex, Rust, Hugging Face and JavaScript implementations; special-token injection; padding and truncation.
-- **CI** (`.github/workflows/ci.yml`): Python 3.9 to 3.13 on Linux, plus macOS and Windows, with and without the Rust core; ruff, mypy, `cargo clippy -D warnings`, `cargo test`; coverage.
+- **CI** (`.github/workflows/ci.yml`): Python 3.10 to 3.14 on Linux, plus macOS and Windows, with and without the Rust core; ruff, mypy, `cargo clippy -D warnings`, `cargo test`; coverage.
 - **Release** (`.github/workflows/release.yml`): abi3 wheels with the Rust core for Linux, macOS (x86-64 and arm64) and Windows via cibuildwheel, published to PyPI with trusted publishing on a `v*` tag.
 - **Hub**: `python scripts/push_to_hub.py --repo <user>/tokenforge-32k` uploads the tokenizer with a model card, so `AutoTokenizer.from_pretrained("<user>/tokenforge-32k")` works.
 - **Demo**: `docs/index.html` is a self-contained browser playground (GitHub Pages from `docs/`); `demo/app.py` is a Gradio app for Hugging Face Spaces.

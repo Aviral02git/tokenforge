@@ -15,6 +15,7 @@ class CliTest(unittest.TestCase):
             input=stdin,
             capture_output=True,
             text=True,
+            encoding="utf-8",
         )
 
     def test_train_encode_decode_round_trip(self):
