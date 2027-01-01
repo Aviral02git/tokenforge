@@ -4,7 +4,6 @@ from pathlib import Path
 from tokenforge import ByteLevelBPE
 from tokenforge.trainer import train
 
-
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = (ROOT / "data" / "train.txt").read_text(encoding="utf-8")
 SMALL_CORPUS = (
@@ -19,8 +18,14 @@ class TrainingTest(unittest.TestCase):
         for target in (300, 500, 800, 1200):
             with self.subTest(target=target):
                 tokenizer = ByteLevelBPE.train(CORPUS, vocab_size=target)
+                specials = len(tokenizer.special_tokens)
                 self.assertEqual(tokenizer.vocab_size, target)
-                self.assertEqual(tokenizer.num_merges, target - 256)
+                self.assertEqual(tokenizer.num_merges, target - 256 - specials)
+
+    def test_vocab_size_without_special_tokens(self):
+        tokenizer = ByteLevelBPE.train(CORPUS, vocab_size=400, special_tokens=())
+        self.assertEqual(tokenizer.num_merges, 400 - 256)
+        self.assertEqual(tokenizer.special_tokens, {})
 
     def test_training_is_deterministic(self):
         first = ByteLevelBPE.train(CORPUS, vocab_size=400)

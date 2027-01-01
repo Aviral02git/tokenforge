@@ -22,9 +22,12 @@ class CliTest(unittest.TestCase):
             model = Path(tmp) / "merges.json"
             trained = self.run_cli(
                 "train",
-                "--corpus", "data/train.txt",
-                "--vocab-size", "400",
-                "--out", str(model),
+                "--corpus",
+                "data/train.txt",
+                "--vocab-size",
+                "400",
+                "--out",
+                str(model),
             )
             self.assertEqual(trained.returncode, 0, trained.stderr)
             self.assertTrue(model.exists())

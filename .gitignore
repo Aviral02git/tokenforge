@@ -6,3 +6,7 @@ dist/
 .venv/
 .pytest_cache/
 .hf-cache/
+results/lm_work/
+rust/target/
+*.so
+.tiktoken-cache/
