@@ -12,5 +12,5 @@ original name.
 
 from .tokenizer import ByteLevelBPE, Tokenizer
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["Tokenizer", "ByteLevelBPE", "__version__"]
